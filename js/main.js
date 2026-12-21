@@ -8,8 +8,9 @@ import {
 } from './calendar.js';
 import { parseDateText, describeKeydate } from './dates.js';
 import {
-  renderMonth, renderPhotoThumb, getPaperMm, getPhotoAreaMm,
-  defaultCrop, clampCrop, panCrop, zoomCrop, THEMES
+  renderMonth, renderPhotoThumb, getPaperMm, getPhotoAreaMm, getPhotoFrameLimits,
+  getDateFrameLimits, getLayoutGeometry,
+  defaultCrop, clampCrop, panCrop, zoomCrop, THEMES, normalizeTextStyles
 } from './render.js';
 import {
   loadSettings, saveSettings, readPhotos, putPhoto, removePhoto, clearPhotos
@@ -40,8 +41,9 @@ function defaultSettings() {
     size: 'a4',
     orientation: 'portrait',
     layout: 'stack',
+    layouts: {},
     theme: 'paper',
-    font: 'serif',
+    textStyles: normalizeTextStyles(null, 'lazy'),
     weekStart: 1,
     showLunar: true,
     showSolarTerm: true,
@@ -54,11 +56,20 @@ function defaultSettings() {
     footerText: '',
     keydates: [],
     photoMeta: {},
-    crops: {}
+    crops: {},
+    photoFrames: {},
+    dateFrames: {}
   };
 }
 
 const KINDS = ['birthday', 'anniversary', 'festival', 'other'];
+const LAYOUT_KEYS = ['stack', 'bleed', 'split'];
+
+function layoutFor(month) {
+  const raw = (state.layouts || {})[month];
+  if (LAYOUT_KEYS.includes(raw)) return raw;
+  return LAYOUT_KEYS.includes(state.layout) ? state.layout : 'stack';
+}
 
 function normalizeKeydate(raw) {
   if (!raw || typeof raw !== 'object') return null;
@@ -79,20 +90,88 @@ function normalizeKeydate(raw) {
   };
 }
 
+const FONT_KEYS = [
+  'lazy', 'sans', 'serif',
+  'badscript', 'caveat', 'comingsoon', 'daniel', 'gochi',
+  'kalam', 'patrick', 'reenie', 'schoolbell', 'walter'
+];
+
+const FONT_FACE_NAMES = {
+  lazy: 'ZichaoLazy',
+  badscript: 'CalBadScript',
+  caveat: 'CalCaveat',
+  comingsoon: 'CalComingSoon',
+  daniel: 'CalDaniel',
+  gochi: 'CalGochiHand',
+  kalam: 'CalKalam',
+  patrick: 'CalPatrickHand',
+  reenie: 'CalReenieBeanie',
+  schoolbell: 'CalSchoolbell',
+  walter: 'CalWalterTurncoat'
+};
+
+let fontLoadSeq = 0;
+
+function normalizePhotoFrames(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (let m = 1; m <= 12; m++) {
+    const item = raw[m];
+    if (typeof item === 'number' || typeof item === 'string') {
+      const h = Number(item);
+      if (Number.isFinite(h) && h > 0) out[m] = { h, w: 1 };
+      continue;
+    }
+    if (!item || typeof item !== 'object') continue;
+    const h = Number(item.h);
+    const w = Number(item.w);
+    const entry = {};
+    if (Number.isFinite(h) && h > 0) entry.h = h;
+    if (Number.isFinite(w) && w > 0) entry.w = w;
+    if (Object.keys(entry).length) out[m] = entry;
+  }
+  return out;
+}
+
+function normalizeLayouts(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (let m = 1; m <= 12; m++) {
+    const v = raw[m];
+    if (LAYOUT_KEYS.includes(v)) out[m] = v;
+  }
+  return out;
+}
+
+function normalizeDateFrames(raw) {
+  const out = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (let m = 1; m <= 12; m++) {
+    const item = raw[m];
+    const w = typeof item === 'number' || typeof item === 'string'
+      ? Number(item)
+      : item && typeof item === 'object' ? Number(item.w) : NaN;
+    if (Number.isFinite(w) && w > 0) out[m] = { w };
+  }
+  return out;
+}
+
 function loadAppState() {
   const d = defaultSettings();
   const saved = loadSettings() || {};
   const pickEnum = (key, values) => (values.includes(saved[key]) ? saved[key] : d[key]);
   const year = Number(saved.year);
   const month = Number(saved.month);
+  const legacyFont = saved.fontChoice !== undefined && FONT_KEYS.includes(saved.font) ? saved.font : 'lazy';
   const state = {
     year: year >= 1900 && year <= 2200 ? year : d.year,
     month: month >= 1 && month <= 12 ? month : d.month,
     size: pickEnum('size', Object.keys(SIZES)),
     orientation: pickEnum('orientation', ['portrait', 'landscape']),
-    layout: pickEnum('layout', ['stack', 'bleed', 'split']),
-    theme: pickEnum('theme', Object.keys(THEMES)),
-    font: pickEnum('font', ['serif', 'sans']),
+    layout: pickEnum('layout', LAYOUT_KEYS),
+    layouts: normalizeLayouts(saved.layouts),
+    theme: 'paper',
+    textStyles: normalizeTextStyles(saved.textStyles, legacyFont),
     weekStart: saved.weekStart === 0 ? 0 : 1,
     showLunar: saved.showLunar !== false,
     showSolarTerm: saved.showSolarTerm !== false,
@@ -105,12 +184,27 @@ function loadAppState() {
     footerText: typeof saved.footerText === 'string' ? saved.footerText.slice(0, 40) : '',
     keydates: Array.isArray(saved.keydates) ? saved.keydates.map(normalizeKeydate).filter(Boolean) : [],
     photoMeta: saved.photos && typeof saved.photos === 'object' ? saved.photos : {},
-    crops: saved.crops && typeof saved.crops === 'object' ? saved.crops : {}
+    crops: saved.crops && typeof saved.crops === 'object' ? saved.crops : {},
+    photoFrames: normalizePhotoFrames(saved.photoFrames),
+    dateFrames: normalizeDateFrames(saved.dateFrames)
   };
   return state;
 }
 
 let state = loadAppState();
+let textTarget = 'day';
+let currentTab = 'layout';
+let previewHits = [];
+let photoSelected = false;
+let dateSelected = false;
+
+const TEXT_TYPE_LABELS = {
+  header: '年份 / 月份',
+  week: '星期',
+  day: '日期',
+  label: '农历 / 节气 / 节日'
+};
+
 const photos = {}; // month -> { image, url, name }
 const samples = new Array(12).fill(null);
 let samplesReady = false;
@@ -129,8 +223,9 @@ function settingsPayload() {
     size: state.size,
     orientation: state.orientation,
     layout: state.layout,
+    layouts: state.layouts,
     theme: state.theme,
-    font: state.font,
+    textStyles: state.textStyles,
     weekStart: state.weekStart,
     showLunar: state.showLunar,
     showSolarTerm: state.showSolarTerm,
@@ -143,7 +238,9 @@ function settingsPayload() {
     footerText: state.footerText,
     keydates: state.keydates,
     photos: state.photoMeta,
-    crops: state.crops
+    crops: state.crops,
+    photoFrames: state.photoFrames,
+    dateFrames: state.dateFrames
   };
 }
 
@@ -151,6 +248,170 @@ let saveTimer = null;
 function persist() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => saveSettings(settingsPayload()), 120);
+}
+
+// ---------- 撤销 / 重做 ----------
+
+const undoStack = [];
+const redoStack = [];
+let undoBusy = false;
+let lastCoalesce = null;
+const UNDO_LIMIT = 60;
+
+function stableStringify(value) {
+  if (Array.isArray(value)) return `[${value.map(stableStringify).join(',')}]`;
+  if (value && typeof value === 'object') {
+    return `{${Object.keys(value).sort().map((key) => `${JSON.stringify(key)}:${stableStringify(value[key])}`).join(',')}}`;
+  }
+  return JSON.stringify(value);
+}
+
+function captureSnapshot() {
+  const photoSnap = {};
+  for (const [month, photo] of Object.entries(photos)) {
+    photoSnap[month] = { blob: photo.blob || null, name: photo.name || '照片' };
+  }
+  return {
+    settings: JSON.parse(JSON.stringify(settingsPayload())),
+    photos: photoSnap
+  };
+}
+
+function sameSnapshot(a, b) {
+  if (stableStringify(a.settings) !== stableStringify(b.settings)) return false;
+  const keysA = Object.keys(a.photos).sort();
+  const keysB = Object.keys(b.photos).sort();
+  if (keysA.join(',') !== keysB.join(',')) return false;
+  for (const key of keysA) {
+    if (a.photos[key].blob !== b.photos[key].blob) return false;
+    if (a.photos[key].name !== b.photos[key].name) return false;
+  }
+  return true;
+}
+
+function commitUndo(before, { key = null, coalesceMs = 0 } = {}) {
+  const after = captureSnapshot();
+  if (sameSnapshot(before, after)) return false;
+  const now = Date.now();
+  if (key && lastCoalesce && lastCoalesce.key === key && now - lastCoalesce.time <= coalesceMs) {
+    lastCoalesce.time = now;
+    redoStack.length = 0;
+    return false;
+  }
+  undoStack.push(before);
+  if (undoStack.length > UNDO_LIMIT) undoStack.shift();
+  redoStack.length = 0;
+  lastCoalesce = key ? { key, time: now } : null;
+  return true;
+}
+
+function recordChange(fn, options = {}) {
+  const before = captureSnapshot();
+  const result = fn();
+  commitUndo(before, options);
+  return result;
+}
+
+async function restoreSnapshot(snap) {
+  undoBusy = true;
+  try {
+    Object.assign(state, JSON.parse(JSON.stringify(snap.settings)));
+    const months = new Set([...Object.keys(photos), ...Object.keys(snap.photos)]);
+    for (const key of months) {
+      const month = Number(key);
+      const cur = photos[month];
+      const want = snap.photos[key];
+      if (want && want.blob) {
+        if (!cur || cur.blob !== want.blob) {
+          if (cur && cur.url) URL.revokeObjectURL(cur.url);
+          const url = URL.createObjectURL(want.blob);
+          try {
+            const image = await loadImage(url);
+            photos[month] = { image, url, name: want.name || '照片', blob: want.blob };
+            if (!state.photoMeta[month]) {
+              state.photoMeta[month] = { name: want.name || '照片', w: image.naturalWidth, h: image.naturalHeight };
+            }
+            try { await putPhoto(month, want.blob, state.photoMeta[month]); } catch (err) { console.warn(err); }
+          } catch (err) {
+            URL.revokeObjectURL(url);
+            console.warn(err);
+            delete photos[month];
+          }
+        } else if (cur.name !== want.name) {
+          cur.name = want.name || '照片';
+        }
+      } else if (cur) {
+        if (cur.url) URL.revokeObjectURL(cur.url);
+        delete photos[month];
+        try { await removePhoto(month); } catch (err) { console.warn(err); }
+      }
+    }
+    photoSelected = false;
+    dateSelected = false;
+    lastCoalesce = null;
+    fitStage();
+    syncControls();
+    renderKdList();
+    renderPhotoUI();
+    renderHero();
+    renderPreview();
+    loadTextFonts();
+    persist();
+  } finally {
+    undoBusy = false;
+  }
+}
+
+async function undo() {
+  if (undoBusy) return;
+  if (!undoStack.length) {
+    showToast('没有可撤销的修改。', { duration: 1600 });
+    return;
+  }
+  const current = captureSnapshot();
+  const target = undoStack.pop();
+  redoStack.push(current);
+  await restoreSnapshot(target);
+  showToast('已撤销上一步修改。', { duration: 1600 });
+}
+
+async function redo() {
+  if (undoBusy) return;
+  if (!redoStack.length) {
+    showToast('没有可重做的修改。', { duration: 1600 });
+    return;
+  }
+  const current = captureSnapshot();
+  const target = redoStack.pop();
+  undoStack.push(current);
+  await restoreSnapshot(target);
+  showToast('已重做修改。', { duration: 1600 });
+}
+
+function isTextInputTarget(target) {
+  if (!target || !target.closest) return false;
+  const el = target.closest('input, textarea, select, [contenteditable="true"]');
+  if (!el) return false;
+  if (el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable) return true;
+  if (el.tagName === 'INPUT') {
+    const type = (el.getAttribute('type') || 'text').toLowerCase();
+    return !['range', 'checkbox', 'radio', 'button', 'submit', 'reset', 'file', 'color'].includes(type);
+  }
+  return false;
+}
+
+function bindUndoShortcuts() {
+  document.addEventListener('keydown', (e) => {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) return;
+    const key = String(e.key || '').toLowerCase();
+    if (key !== 'z' && key !== 'y') return;
+    if (isTextInputTarget(e.target)) return;
+    if (document.querySelector('dialog[open]')) return;
+    e.preventDefault();
+    if (key === 'y') redo();
+    else if (e.shiftKey) redo();
+    else undo();
+  });
 }
 
 // ---------- 工具 ----------
@@ -179,10 +440,33 @@ function photoFor(month) {
   return { image: samples[month - 1], isSample: true, name: 'Unsplash 样张' };
 }
 
+function photoFrameFor(month) {
+  const raw = (state.photoFrames || {})[month];
+  if (!raw) return null;
+  if (typeof raw === 'number' || typeof raw === 'string') {
+    const h = Number(raw);
+    return Number.isFinite(h) && h > 0 ? { h, w: 1 } : null;
+  }
+  if (typeof raw !== 'object') return null;
+  const h = Number(raw.h);
+  const w = Number(raw.w);
+  const out = {};
+  if (Number.isFinite(h) && h > 0) out.h = h;
+  if (Number.isFinite(w) && w > 0) out.w = w;
+  return Object.keys(out).length ? out : null;
+}
+
+function dateFrameFor(month) {
+  const raw = (state.dateFrames || {})[month];
+  if (!raw) return null;
+  const w = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : Number(raw.w);
+  return Number.isFinite(w) && w > 0 ? { w } : null;
+}
+
 function cropFor(month) {
   const photo = photoFor(month);
   if (!photo.image) return defaultCrop();
-  const area = getPhotoAreaMm(state.layout, paperMm());
+  const area = getPhotoAreaMm(layoutFor(month), paperMm(), photo.image, photoFrameFor(month));
   return clampCrop(state.crops[month] || defaultCrop(), photo.image.naturalWidth, photo.image.naturalHeight, area.w, area.h);
 }
 
@@ -196,9 +480,9 @@ function renderOptions(month, width) {
   return {
     width,
     paperMm: paperMm(),
-    layout: state.layout,
+    layout: layoutFor(month),
     theme: state.theme,
-    font: state.font,
+    textStyles: state.textStyles,
     year: state.year,
     month,
     weekStart: state.weekStart,
@@ -214,6 +498,8 @@ function renderOptions(month, width) {
     footerText: state.footerText,
     photo: photoFor(month),
     crop: cropFor(month),
+    photoFrame: photoFrameFor(month),
+    dateFrame: dateFrameFor(month),
     markToday: state.year === now.getFullYear() && month === now.getMonth() + 1
   };
 }
@@ -232,11 +518,46 @@ function renderPreviewSoon() {
 function renderPreview() {
   const canvas = $('#preview');
   if (!canvas) return;
-  renderMonth(canvas, renderOptions(state.month, 1300));
+  const layout = layoutFor(state.month);
+  const result = renderMonth(canvas, {
+    ...renderOptions(state.month, 1300),
+    selectedText: currentTab === 'style' ? textTarget : null,
+    showPhotoHandle: layout === 'stack' && Boolean(photoFor(state.month).image) && photoSelected,
+    showDateHandle: layout === 'stack' && dateSelected
+  });
+  previewHits = result && Array.isArray(result.hits) ? result.hits : [];
   canvas.setAttribute('aria-label', `日历预览：${state.year} 年 ${MONTH_ZH[state.month - 1]}`);
+  const cropHint = $('#cropHint');
+  if (cropHint) {
+    const mod = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || '') ? '⌘Z' : 'Ctrl+Z';
+    const base = layout === 'stack' ? '点照片/日期区 · 拖边条调大小' : '拖动照片调整可视区域';
+    cropHint.textContent = `${base} · ${mod} 撤销`;
+  }
   syncStageBar();
   updateQuality();
   updateZoomUI();
+}
+
+
+function ensureFontLoaded(key) {
+  const face = FONT_FACE_NAMES[key];
+  if (!face || !document.fonts || typeof document.fonts.load !== 'function') return Promise.resolve();
+  // 覆盖画布用到的 300/400/500/600/700 字重，避免只加载默认字重导致粗细不对
+  return Promise.all(['300', '400', '500', '600', '700'].map((weight) =>
+    document.fonts.load(`${weight} 16px "${face}"`).catch(() => null)
+  ));
+}
+
+function loadTextFonts() {
+  const keys = [...new Set(Object.values(state.textStyles || {})
+    .map((style) => style && style.font)
+    .filter(Boolean))];
+  const seq = ++fontLoadSeq;
+  Promise.all(keys.map(ensureFontLoaded)).then(() => {
+    if (seq !== fontLoadSeq) return;
+    renderPreview();
+    renderHero();
+  });
 }
 
 function renderHero() {
@@ -248,7 +569,7 @@ function renderHero() {
     paperMm: { w: 102, h: 152 },
     layout: 'stack',
     theme: 'paper',
-    font: 'serif',
+    textStyles: state.textStyles,
     year: state.year,
     month: 5,
     weekStart: 1,
@@ -371,7 +692,7 @@ function updateQuality() {
     note.textContent = `这个月用的是样张。放入你的照片后，这里会按 300dpi 算这张能印多大。`;
     return;
   }
-  const area = getPhotoAreaMm(state.layout, paperMm());
+  const area = getPhotoAreaMm(layoutFor(state.month), paperMm(), own.image, photoFrameFor(state.month));
   const needW = area.w / 25.4 * 300;
   const needH = area.h / 25.4 * 300;
   const crop = cropFor(state.month);
@@ -399,12 +720,46 @@ function updateZoomUI() {
 
 // ---------- 控件同步 ----------
 
+function currentTextStyle() {
+  if (!state.textStyles || typeof state.textStyles !== 'object') {
+    state.textStyles = normalizeTextStyles(null, 'lazy');
+  }
+  return state.textStyles[textTarget] || state.textStyles.day;
+}
+
+function syncTextControls() {
+  const style = currentTextStyle();
+  $$('[data-text-type]').forEach((el) => {
+    el.classList.toggle('is-active', el.dataset.textType === textTarget);
+  });
+  $$('[data-font]').forEach((el) => {
+    el.classList.toggle('is-active', el.dataset.font === style.font);
+  });
+  $$('[data-weight]').forEach((el) => {
+    el.classList.toggle('is-active', Number(el.dataset.weight) === Number(style.weight));
+  });
+  const label = $('#textTypeLabel');
+  if (label) label.textContent = TEXT_TYPE_LABELS[textTarget] || '';
+}
+
+function selectTextType(type, { switchTab = false } = {}) {
+  if (!state.textStyles || !state.textStyles[type]) return;
+  textTarget = type;
+  if (switchTab) {
+    const tab = $('.tab[data-tab="style"]');
+    if (tab && !tab.classList.contains('is-active')) tab.click();
+  }
+  syncTextControls();
+  renderPreviewSoon();
+}
+
 function syncControls() {
   $$('.size-option, .size-card').forEach((el) => el.classList.toggle('is-active', el.dataset.size === state.size));
   $$('[data-orientation]').forEach((el) => el.classList.toggle('is-active', el.dataset.orientation === state.orientation));
-  $$('[data-layout]').forEach((el) => el.classList.toggle('is-active', el.dataset.layout === state.layout));
+  const activeLayout = layoutFor(state.month);
+  $$('[data-layout]').forEach((el) => el.classList.toggle('is-active', el.dataset.layout === activeLayout));
   $$('[data-theme]').forEach((el) => el.classList.toggle('is-active', el.dataset.theme === state.theme));
-  $$('[data-font]').forEach((el) => el.classList.toggle('is-active', el.dataset.font === state.font));
+  syncTextControls();
   $$('[data-weekstart]').forEach((el) => el.classList.toggle('is-active', Number(el.dataset.weekstart) === state.weekStart));
 
   $('#yearLabel').textContent = String(state.year);
@@ -421,6 +776,8 @@ function syncControls() {
 
 function selectMonth(month, { persistChange = true } = {}) {
   state.month = Math.min(12, Math.max(1, month));
+  photoSelected = false;
+  dateSelected = false;
   if (persistChange) persist();
   syncControls();
   renderPreviewSoon();
@@ -495,18 +852,15 @@ function renderKdList() {
 function deleteKeydate(id) {
   const index = state.keydates.findIndex((kd) => kd.id === id);
   if (index < 0) return;
+  const before = captureSnapshot();
   const [removed] = state.keydates.splice(index, 1);
+  commitUndo(before);
   persist();
   renderKdList();
   renderPreviewSoon();
   showToast(`已删除「${removed.title}」`, {
     action: '撤销',
-    onAction: () => {
-      state.keydates.splice(Math.min(index, state.keydates.length), 0, removed);
-      persist();
-      renderKdList();
-      renderPreviewSoon();
-    }
+    onAction: () => { undo(); }
   });
 }
 
@@ -539,12 +893,40 @@ function updateToast(text) {
 
 // ---------- 照片 ----------
 
+const HEIC_EXT = /\.(heic|heif)$/i;
+const VIDEO_EXT = /\.(mp4|m4v|mov|webm|ogv|3gp|mkv)$/i;
+
+function isHeicFile(file) {
+  const type = (file.type || '').toLowerCase();
+  return type === 'image/heic' || type === 'image/heif' || HEIC_EXT.test(file.name || '');
+}
+
+function isVideoFile(file) {
+  const type = (file.type || '').toLowerCase();
+  return type.startsWith('video/') || VIDEO_EXT.test(file.name || '');
+}
+
+function isImageFile(file) {
+  const type = (file.type || '').toLowerCase();
+  return type.startsWith('image/') || isHeicFile(file);
+}
+
+// iPhone 的 HEIC 转成 JPEG 再交给浏览器和 IndexedDB
+async function decodeHeic(file) {
+  if (typeof window.HeicTo !== 'function') throw new Error('HEIC 解码器未加载');
+  const blob = await window.HeicTo({ blob: file, type: 'image/jpeg', quality: 0.92 });
+  if (!blob) throw new Error('HEIC 解码失败');
+  const name = (file.name || 'photo.heic').replace(HEIC_EXT, '') + '.jpg';
+  return new File([blob], name, { type: 'image/jpeg' });
+}
+
 async function readFile(file) {
-  const url = URL.createObjectURL(file);
+  const source = isHeicFile(file) ? await decodeHeic(file) : file;
+  const url = URL.createObjectURL(source);
   try {
     const image = await loadImage(url);
     return {
-      file,
+      file: source,
       url,
       image,
       name: file.name || '照片',
@@ -557,13 +939,125 @@ async function readFile(file) {
   }
 }
 
+// ---------- 视频抽帧 ----------
+
+let videoPick = null;
+
+function pickVideoFrame(file) {
+  return new Promise((resolve) => {
+    const dialog = $('#videoDialog');
+    const video = $('#videoPreview');
+    const range = $('#videoRange');
+    const time = $('#videoTime');
+    const url = URL.createObjectURL(file);
+    videoPick = { resolve, objectUrl: url, file };
+    video.src = url;
+    video.load();
+    range.max = '0';
+    range.value = '0';
+    $('#videoConfirm').disabled = false;
+    time.textContent = '0.00s';
+    dialog.showModal();
+  });
+}
+
+function cleanupVideoPick(result) {
+  const state = videoPick;
+  if (!state) return;
+  videoPick = null;
+  if (state.objectUrl) URL.revokeObjectURL(state.objectUrl);
+  const video = $('#videoPreview');
+  video.pause();
+  video.removeAttribute('src');
+  video.load();
+  $('#videoConfirm').disabled = false;
+  state.resolve(result);
+}
+
+async function confirmVideoFrame() {
+  const state = videoPick;
+  const video = $('#videoPreview');
+  if (!state || !video.videoWidth) return;
+  const btn = $('#videoConfirm');
+  btn.disabled = true;
+  try {
+    if (video.readyState < 2) {
+      await new Promise((resolve) => video.addEventListener('loadeddata', resolve, { once: true }));
+    }
+    const maxW = 3840;
+    const scale = Math.min(1, maxW / video.videoWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.round(video.videoWidth * scale);
+    canvas.height = Math.round(video.videoHeight * scale);
+    canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.92));
+    if (!blob) throw new Error('抽帧失败');
+    const base = (state.file.name || 'video').replace(/\.[^.]+$/, '');
+    const file = new File([blob], `${base}-frame.jpg`, { type: 'image/jpeg' });
+    cleanupVideoPick(file);
+    $('#videoDialog').close();
+  } catch (err) {
+    console.error(err);
+    btn.disabled = false;
+    showToast('这一帧没有取出来，换个时间点试试。');
+  }
+}
+
+function bindVideoDialog() {
+  const dialog = $('#videoDialog');
+  if (!dialog) return;
+  const video = $('#videoPreview');
+  const range = $('#videoRange');
+  const time = $('#videoTime');
+  video.addEventListener('loadedmetadata', () => {
+    const dur = Number.isFinite(video.duration) ? video.duration : 0;
+    range.max = String(dur);
+    const start = dur > 1 ? Math.min(0.5, dur * 0.1) : 0;
+    range.value = String(start);
+    time.textContent = `${start.toFixed(2)}s`;
+    if (start > 0) {
+      try { video.currentTime = start; } catch { /* ignore */ }
+    }
+  });
+  range.addEventListener('input', () => {
+    const t = Number(range.value) || 0;
+    try { video.currentTime = t; } catch { /* ignore */ }
+    time.textContent = `${t.toFixed(2)}s`;
+  });
+  video.addEventListener('seeked', () => {
+    time.textContent = `${(video.currentTime || 0).toFixed(2)}s`;
+  });
+  video.addEventListener('error', () => {
+    if (!videoPick) return;
+    showToast('这个视频浏览器解不开，可以换 MP4 再试。');
+    dialog.close();
+  });
+  $('#videoConfirm').addEventListener('click', confirmVideoFrame);
+  $('#videoDialogClose').addEventListener('click', () => dialog.close());
+  $('#videoCancel').addEventListener('click', () => dialog.close());
+  dialog.addEventListener('click', (e) => {
+    if (e.target === dialog) dialog.close();
+  });
+  dialog.addEventListener('close', () => cleanupVideoPick(null));
+}
+
 async function handleFiles(fileList, startMonth = state.month, { wrap = true } = {}) {
-  const files = [...fileList].filter((f) => f && f.type && f.type.startsWith('image/'));
+  const sources = [...fileList].filter(Boolean);
+  const picked = [];
+  for (const file of sources) {
+    if (isVideoFile(file)) {
+      const frame = await pickVideoFrame(file);
+      if (frame) picked.push(frame);
+    } else if (isImageFile(file)) {
+      picked.push(file);
+    }
+  }
+  const files = picked.slice(0, 12);
   if (!files.length) {
-    showToast('这些文件不是图片。');
+    if (!sources.some((f) => isVideoFile(f))) showToast('这些文件不是图片或视频。');
     return 0;
   }
-  const limited = files.slice(0, 12);
+  const limited = files;
   const loaded = [];
   for (const file of limited) {
     try {
@@ -576,6 +1070,7 @@ async function handleFiles(fileList, startMonth = state.month, { wrap = true } =
 
   let month = Math.min(12, Math.max(1, Number(startMonth) || state.month));
   let count = 0;
+  const before = captureSnapshot();
   for (const item of loaded) {
     const old = photos[month];
     try {
@@ -587,13 +1082,16 @@ async function handleFiles(fileList, startMonth = state.month, { wrap = true } =
       continue;
     }
     if (old && old.url) URL.revokeObjectURL(old.url);
-    photos[month] = { image: item.image, url: item.url, name: item.name };
+    photos[month] = { image: item.image, url: item.url, name: item.name, blob: item.file };
     state.photoMeta[month] = { name: item.name, w: item.w, h: item.h };
     state.crops[month] = defaultCrop();
+    delete state.photoFrames[month];
+    delete state.dateFrames[month];
     count += 1;
     if (wrap) month = month % 12 + 1;
     else break;
   }
+  if (count) commitUndo(before);
   persist();
   renderPhotoUI();
   renderPreviewSoon();
@@ -605,11 +1103,15 @@ async function handleFiles(fileList, startMonth = state.month, { wrap = true } =
 
 async function deletePhoto(month) {
   if (!photos[month]) return;
+  const before = captureSnapshot();
   try { await removePhoto(month); } catch (err) { console.warn(err); }
   if (photos[month].url) URL.revokeObjectURL(photos[month].url);
   delete photos[month];
   delete state.photoMeta[month];
   delete state.crops[month];
+  delete state.photoFrames[month];
+  delete state.dateFrames[month];
+  commitUndo(before);
   persist();
   renderPhotoUI();
   renderPreviewSoon();
@@ -622,6 +1124,7 @@ async function clearAllPhotos() {
     return;
   }
   if (!window.confirm('清空 12 个月的照片？关键日期和排版设置会保留。')) return;
+  const before = captureSnapshot();
   try { await clearPhotos(); } catch (err) { console.warn(err); }
   for (const month of Object.keys(photos)) {
     if (photos[month].url) URL.revokeObjectURL(photos[month].url);
@@ -629,6 +1132,9 @@ async function clearAllPhotos() {
   for (const month of Object.keys(photos)) delete photos[month];
   state.photoMeta = {};
   state.crops = {};
+  state.photoFrames = {};
+  state.dateFrames = {};
+  commitUndo(before);
   persist();
   renderPhotoUI();
   renderPreviewSoon();
@@ -643,13 +1149,126 @@ let pinch = null;
 
 function photoBoxPx() {
   const paper = paperMm();
-  const area = getPhotoAreaMm(state.layout, paper);
+  const area = getPhotoAreaMm(layoutFor(state.month), paper, photoFor(state.month).image, photoFrameFor(state.month));
   const canvas = $('#preview');
   const scale = canvas.width / paper.w;
   return { x: area.x * scale, y: area.y * scale, w: area.w * scale, h: area.h * scale };
 }
 
+function pointerPaperMm(e) {
+  const canvas = $('#preview');
+  if (!canvas) return null;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const paper = paperMm();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * paper.w,
+    y: ((e.clientY - rect.top) / rect.height) * paper.h,
+    paper,
+    rect,
+    canvas
+  };
+}
+
+function currentPhotoArea() {
+  const photo = photoFor(state.month);
+  if (!photo.image) return null;
+  return getPhotoAreaMm(layoutFor(state.month), paperMm(), photo.image, photoFrameFor(state.month));
+}
+
+function currentDateArea() {
+  const layout = layoutFor(state.month);
+  if (layout !== 'stack') return null;
+  return getLayoutGeometry(paperMm(), layout, {
+    photo: photoFor(state.month),
+    photoFrame: photoFrameFor(state.month),
+    dateFrame: dateFrameFor(state.month)
+  }).grid;
+}
+
+function hitDateResizeHandle(e) {
+  if (!dateSelected || layoutFor(state.month) !== 'stack') return null;
+  const area = currentDateArea();
+  if (!area) return null;
+  const pt = pointerPaperMm(e);
+  if (!pt) return null;
+  const cx = area.x + area.w / 2;
+  const cy = area.y + area.h / 2;
+  if (Math.abs(pt.x - cx) <= 15 && Math.abs(pt.y - area.y) <= 5) return 'height';
+  if (pt.y >= cy - 10 && pt.y <= cy + 10) {
+    if (Math.abs(pt.x - area.x) <= 5 || Math.abs(pt.x - (area.x + area.w)) <= 5) return 'width';
+  }
+  return null;
+}
+
+function pointerInDateArea(e) {
+  const area = currentDateArea();
+  if (!area) return false;
+  const pt = pointerPaperMm(e);
+  if (!pt) return false;
+  return pt.x >= area.x && pt.x <= area.x + area.w && pt.y >= area.y && pt.y <= area.y + area.h;
+}
+
+function hitPhotoResizeHandle(e) {
+  if (!photoSelected || layoutFor(state.month) !== 'stack') return null;
+  const area = currentPhotoArea();
+  if (!area) return null;
+  const pt = pointerPaperMm(e);
+  if (!pt) return null;
+  const cx = area.x + area.w / 2;
+  const cy = area.y + area.h / 2;
+  const bottom = area.y + area.h;
+  if (Math.abs(pt.x - cx) <= 11 && pt.y >= bottom - 5 && pt.y <= bottom + 5) return 'height';
+  if (pt.y >= cy - 10 && pt.y <= cy + 10) {
+    if (Math.abs(pt.x - area.x) <= 5 || Math.abs(pt.x - (area.x + area.w)) <= 5) return 'width';
+  }
+  return null;
+}
+
+function pointerInPhoto(e) {
+  const area = currentPhotoArea();
+  if (!area) return false;
+  const pt = pointerPaperMm(e);
+  if (!pt) return false;
+  return pt.x >= area.x && pt.x <= area.x + area.w && pt.y >= area.y && pt.y <= area.y + area.h;
+}
+
+function hitTextTypeAt(e) {
+  const canvas = $('#preview');
+  if (!canvas || !previewHits.length) return null;
+  const rect = canvas.getBoundingClientRect();
+  if (!rect.width || !rect.height) return null;
+  const paper = paperMm();
+  const x = ((e.clientX - rect.left) / rect.width) * paper.w;
+  const y = ((e.clientY - rect.top) / rect.height) * paper.h;
+  for (let i = previewHits.length - 1; i >= 0; i--) {
+    const hit = previewHits[i];
+    if (x >= hit.x && x <= hit.x + hit.w && y >= hit.y && y <= hit.y + hit.h) return hit.type;
+  }
+  return null;
+}
+
+function setPhotoSelected(value) {
+  if (value && dateSelected) dateSelected = false;
+  if (photoSelected === value) return;
+  photoSelected = value;
+  renderPreviewSoon();
+}
+
+function setDateSelected(value) {
+  if (value && photoSelected) photoSelected = false;
+  if (dateSelected === value) return;
+  dateSelected = value;
+  renderPreviewSoon();
+}
+
 function setCropForMonth(crop) {
+  const current = cropFor(state.month);
+  const next = crop || {};
+  const same = Math.abs(Number(next.zoom ?? 1) - current.zoom) < 1e-6
+    && Math.abs(Number(next.cx ?? 0.5) - current.cx) < 1e-6
+    && Math.abs(Number(next.cy ?? 0.5) - current.cy) < 1e-6;
+  if (same) return;
   state.crops[state.month] = crop;
   renderPreviewSoon();
   renderPhotoUISoon();
@@ -658,17 +1277,142 @@ function setCropForMonth(crop) {
   persist();
 }
 
+function setPhotoFrameForMonth(frame, { final = false } = {}) {
+  const paper = paperMm();
+  const limits = getPhotoFrameLimits(paper);
+  const rawH = Number(frame && frame.h);
+  const rawW = Number(frame && frame.w);
+  const next = {};
+  if (Number.isFinite(rawH) && rawH > 0) next.h = Math.max(limits.min, Math.min(limits.max, rawH));
+  if (Number.isFinite(rawW) && rawW > 0) next.w = Math.max(limits.minWFrac, Math.min(limits.maxWFrac, rawW));
+  if (!next.h && !next.w) return;
+  state.photoFrames[state.month] = next;
+  renderPreviewSoon();
+  updateQuality();
+  updateZoomUI();
+  persist();
+  if (final) renderPhotoUISoon();
+}
+
+function setDateFrameForMonth(frame) {
+  const limits = getDateFrameLimits(paperMm());
+  const rawW = Number(frame && frame.w);
+  if (!Number.isFinite(rawW) || rawW <= 0) return;
+  const w = Math.max(limits.minWFrac, Math.min(limits.maxWFrac, rawW));
+  const cur = dateFrameFor(state.month);
+  if (cur && Math.abs(cur.w - w) < 1e-6) return;
+  state.dateFrames[state.month] = { w };
+  renderPreviewSoon();
+  persist();
+}
+
 function bindCrop() {
   const canvas = $('#preview');
   if (!canvas) return;
   canvas.style.touchAction = 'none';
+  let dragMode = null;
+  let resizeKind = null;
+  let resizeInfo = null;
+  let dateResizeKind = null;
+  let dateResizeInfo = null;
+  let gestureBefore = null;
 
   canvas.addEventListener('pointerdown', (e) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (dragMode === 'resize' || dragMode === 'date-resize') return;
+
+    const dateResizeMode = hitDateResizeHandle(e);
+    if (dateResizeMode) {
+      setPhotoSelected(false);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      gestureBefore = captureSnapshot();
+      dragMode = 'date-resize';
+      dateResizeKind = dateResizeMode;
+      const darea = currentDateArea();
+      const parea = currentPhotoArea();
+      const pt = pointerPaperMm(e);
+      if (dateResizeMode === 'width' && darea && pt) {
+        const centerX = darea.x + darea.w / 2;
+        const side = pt.x < centerX ? -1 : 1;
+        const edgeX = side < 0 ? darea.x : darea.x + darea.w;
+        dateResizeInfo = { centerX, grabOffset: pt.x - edgeX };
+      } else if (dateResizeMode === 'height' && darea && parea && pt) {
+        dateResizeInfo = {
+          grabOffset: pt.y - darea.y,
+          photoY: parea.y,
+          gap: darea.y - (parea.y + parea.h)
+        };
+      } else {
+        dateResizeInfo = null;
+      }
+      lastPoint = { x: e.clientX, y: e.clientY };
+      pinch = null;
+      canvas.style.cursor = dateResizeMode === 'height' ? 'ns-resize' : 'ew-resize';
+      return;
+    }
+
     const image = photoFor(state.month).image;
-    if (!image) return;
+    if (!image) {
+      const textType = hitTextTypeAt(e);
+      if (textType) {
+        setPhotoSelected(false);
+        setDateSelected(pointerInDateArea(e));
+        selectTextType(textType, { switchTab: true });
+      } else if (pointerInDateArea(e)) {
+        setPhotoSelected(false);
+        setDateSelected(true);
+      } else {
+        setPhotoSelected(false);
+        setDateSelected(false);
+      }
+      return;
+    }
+
+    const resizeMode = hitPhotoResizeHandle(e);
+    if (resizeMode) {
+      setDateSelected(false);
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+      gestureBefore = captureSnapshot();
+      dragMode = 'resize';
+      resizeKind = resizeMode;
+      const area = currentPhotoArea();
+      const pt = pointerPaperMm(e);
+      if (resizeMode === 'width' && area && pt) {
+        const centerX = area.x + area.w / 2;
+        const side = pt.x < centerX ? -1 : 1;
+        const edgeX = side < 0 ? area.x : area.x + area.w;
+        resizeInfo = { centerX, grabOffset: pt.x - edgeX };
+      } else {
+        resizeInfo = null;
+      }
+      lastPoint = { x: e.clientX, y: e.clientY };
+      pinch = null;
+      canvas.style.cursor = resizeMode === 'height' ? 'ns-resize' : 'ew-resize';
+      return;
+    }
+
+    const textType = hitTextTypeAt(e);
+    if (textType) {
+      setPhotoSelected(false);
+      setDateSelected(pointerInDateArea(e));
+      selectTextType(textType, { switchTab: true });
+      return;
+    }
+    // 只有从照片区域内开始拖，才移动照片；日期区保留给点选文字 / 拖手柄
+    if (!pointerInPhoto(e)) {
+      setPhotoSelected(false);
+      setDateSelected(pointerInDateArea(e));
+      return;
+    }
+    // 点进照片区域才显示照片编辑手柄
+    setDateSelected(false);
+    setPhotoSelected(true);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { canvas.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    if (!dragMode) gestureBefore = captureSnapshot();
+    dragMode = 'pan';
     if (pointers.size === 1) {
       lastPoint = { x: e.clientX, y: e.clientY };
     } else if (pointers.size === 2) {
@@ -680,12 +1424,63 @@ function bindCrop() {
   });
 
   canvas.addEventListener('pointermove', (e) => {
-    if (!pointers.has(e.pointerId)) return;
+    if (!pointers.has(e.pointerId)) {
+      if (e.pointerType === 'mouse') {
+        const dateResizeMode = hitDateResizeHandle(e);
+        const resizeMode = hitPhotoResizeHandle(e);
+        if (dateResizeMode === 'height' || resizeMode === 'height') canvas.style.cursor = 'ns-resize';
+        else if (dateResizeMode === 'width' || resizeMode === 'width') canvas.style.cursor = 'ew-resize';
+        else if (hitTextTypeAt(e)) canvas.style.cursor = 'pointer';
+        else if (pointerInPhoto(e)) canvas.style.cursor = 'grab';
+        else canvas.style.cursor = '';
+      }
+      return;
+    }
     const prev = pointers.get(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
+    if (dragMode === 'date-resize') {
+      const pt = pointerPaperMm(e);
+      const darea = currentDateArea();
+      const parea = currentPhotoArea();
+      if (pt && darea && parea) {
+        const limits = getPhotoFrameLimits(pt.paper);
+        const innerW = limits.maxW;
+        if (dateResizeKind === 'width' && dateResizeInfo) {
+          const edgeTarget = pt.x - dateResizeInfo.grabOffset;
+          const widthMm = 2 * Math.abs(edgeTarget - dateResizeInfo.centerX);
+          setDateFrameForMonth({ w: widthMm / innerW });
+        } else if (dateResizeKind === 'height' && dateResizeInfo) {
+          const gridTopTarget = pt.y - dateResizeInfo.grabOffset;
+          const photoH = gridTopTarget - dateResizeInfo.gap - dateResizeInfo.photoY;
+          setPhotoFrameForMonth({ h: photoH / pt.paper.h, w: parea.w / innerW });
+        }
+      }
+      lastPoint = { x: e.clientX, y: e.clientY };
+      return;
+    }
+
     const image = photoFor(state.month).image;
     if (!image) return;
+
+    if (dragMode === 'resize') {
+      const pt = pointerPaperMm(e);
+      const area = currentPhotoArea();
+      if (pt && area) {
+        const limits = getPhotoFrameLimits(pt.paper);
+        const innerW = limits.maxW;
+        const currentW = area.w / innerW;
+        if (resizeKind === 'width' && resizeInfo) {
+          const edgeTarget = pt.x - resizeInfo.grabOffset;
+          const widthMm = 2 * Math.abs(edgeTarget - resizeInfo.centerX);
+          setPhotoFrameForMonth({ h: area.h / pt.paper.h, w: widthMm / innerW });
+        } else {
+          setPhotoFrameForMonth({ h: (pt.y - area.y) / pt.paper.h, w: currentW });
+        }
+      }
+      lastPoint = { x: e.clientX, y: e.clientY };
+      return;
+    }
 
     if (pointers.size >= 2 && pinch) {
       const [a, b] = [...pointers.values()];
@@ -713,11 +1508,29 @@ function bindCrop() {
 
   const endPointer = (e) => {
     pointers.delete(e.pointerId);
+    if (dragMode === 'resize' || dragMode === 'date-resize') {
+      if (pointers.size === 0) {
+        if (gestureBefore) commitUndo(gestureBefore);
+        gestureBefore = null;
+        dragMode = null;
+        resizeKind = null;
+        resizeInfo = null;
+        dateResizeKind = null;
+        dateResizeInfo = null;
+        lastPoint = null;
+        renderPhotoUISoon();
+        canvas.style.cursor = '';
+      }
+      return;
+    }
     if (pointers.size < 2) pinch = null;
     if (pointers.size === 1) {
       const remaining = [...pointers.values()][0];
       lastPoint = { x: remaining.x, y: remaining.y };
     } else if (pointers.size === 0) {
+      if (gestureBefore) commitUndo(gestureBefore);
+      gestureBefore = null;
+      dragMode = null;
       lastPoint = null;
       canvas.style.cursor = '';
     }
@@ -727,22 +1540,75 @@ function bindCrop() {
 
   canvas.addEventListener('wheel', (e) => {
     if (!photoFor(state.month).image) return;
+    // 只在照片区域内滚轮缩放；在日期区滚动时交还给页面
+    if (!pointerInPhoto(e) && !hitPhotoResizeHandle(e)) return;
     e.preventDefault();
+    const before = captureSnapshot();
     const crop = cropFor(state.month);
     const factor = Math.exp(-e.deltaY * 0.0016);
     setCropForMonth(zoomCrop(state.crops[state.month] || defaultCrop(), crop.zoom * factor));
+    commitUndo(before, { key: `zoom:${state.month}`, coalesceMs: 600 });
   }, { passive: false });
 
-  canvas.addEventListener('dblclick', () => {
-    setCropForMonth(defaultCrop());
+  canvas.addEventListener('dblclick', (e) => {
+    const dateResizeMode = hitDateResizeHandle(e);
+    if (dateResizeMode) {
+      const before = captureSnapshot();
+      if (dateResizeMode === 'width') {
+        delete state.dateFrames[state.month];
+        showToast('日期区宽度已复位。');
+      } else {
+        const frame = photoFrameFor(state.month);
+        if (frame && frame.w) state.photoFrames[state.month] = { w: frame.w };
+        else delete state.photoFrames[state.month];
+        updateQuality();
+        updateZoomUI();
+        renderPhotoUISoon();
+        showToast('日期区高度已复位。');
+      }
+      renderPreviewSoon();
+      persist();
+      commitUndo(before);
+      return;
+    }
+    const photoResizeMode = hitPhotoResizeHandle(e);
+    if (photoResizeMode) {
+      const before = captureSnapshot();
+      delete state.photoFrames[state.month];
+      renderPreviewSoon();
+      updateQuality();
+      updateZoomUI();
+      renderPhotoUISoon();
+      persist();
+      commitUndo(before);
+      showToast('照片大小已复位。');
+      return;
+    }
+    if (hitTextTypeAt(e)) return;
+    if (!pointerInPhoto(e)) return;
+    recordChange(() => {
+      setCropForMonth(defaultCrop());
+    });
     showToast('照片位置已复位。');
   });
 
   $('#zoomRange').addEventListener('input', (e) => {
+    const before = captureSnapshot();
     setCropForMonth(zoomCrop(state.crops[state.month], Number(e.target.value) / 100));
+    commitUndo(before, { key: `zoom:${state.month}`, coalesceMs: 600 });
   });
   $('#zoomReset').addEventListener('click', () => {
-    setCropForMonth(defaultCrop());
+    recordChange(() => {
+      setCropForMonth(defaultCrop());
+    });
+  });
+
+  // 点击画布外部时隐藏照片 / 日期区编辑手柄，方便无遮挡预览
+  document.addEventListener('pointerdown', (e) => {
+    if (!canvas.contains(e.target)) {
+      if (photoSelected) setPhotoSelected(false);
+      if (dateSelected) setDateSelected(false);
+    }
   });
 }
 
@@ -924,6 +1790,7 @@ function saveDateFromForm() {
     return;
   }
 
+  const before = captureSnapshot();
   if (editingId) {
     const index = state.keydates.findIndex((item) => item.id === editingId);
     if (index >= 0) state.keydates[index] = kd;
@@ -931,6 +1798,7 @@ function saveDateFromForm() {
   } else {
     state.keydates.push(kd);
   }
+  commitUndo(before);
   persist();
   renderKdList();
   renderPreviewSoon();
@@ -1088,6 +1956,7 @@ function bindTabs() {
   $$('.tab').forEach((tab) => {
     tab.addEventListener('click', () => {
       const name = tab.dataset.tab;
+      currentTab = name;
       $$('.tab').forEach((t) => {
         const active = t === tab;
         t.classList.toggle('is-active', active);
@@ -1099,6 +1968,7 @@ function bindTabs() {
         section.hidden = !active;
       });
       if (name === 'photos') renderPhotoUI();
+      renderPreviewSoon();
     });
   });
 }
@@ -1106,60 +1976,95 @@ function bindTabs() {
 function bindOptions() {
   $$('.size-option, .size-card').forEach((el) => {
     el.addEventListener('click', () => {
-      state.size = el.dataset.size;
-      persist();
-      syncControls();
-      fitStage();
-      renderPreviewSoon();
+      recordChange(() => {
+        state.size = el.dataset.size;
+        persist();
+        syncControls();
+        fitStage();
+        renderPreviewSoon();
+      });
     });
   });
   $$('[data-orientation]').forEach((el) => {
     el.addEventListener('click', () => {
-      state.orientation = el.dataset.orientation;
-      persist();
-      syncControls();
-      fitStage();
-      renderPreviewSoon();
+      recordChange(() => {
+        state.orientation = el.dataset.orientation;
+        persist();
+        syncControls();
+        fitStage();
+        renderPreviewSoon();
+      });
     });
   });
   $$('[data-layout]').forEach((el) => {
     el.addEventListener('click', () => {
-      state.layout = el.dataset.layout;
-      persist();
-      syncControls();
-      renderPreviewSoon();
+      recordChange(() => {
+        state.layouts[state.month] = el.dataset.layout;
+        photoSelected = false;
+        dateSelected = false;
+        persist();
+        syncControls();
+        renderPreviewSoon();
+        renderPhotoUISoon();
+      });
     });
   });
   $$('[data-theme]').forEach((el) => {
     el.addEventListener('click', () => {
-      state.theme = el.dataset.theme;
-      persist();
-      syncControls();
-      renderPreviewSoon();
+      recordChange(() => {
+        state.theme = el.dataset.theme;
+        persist();
+        syncControls();
+        renderPreviewSoon();
+      });
+    });
+  });
+  $$('[data-text-type]').forEach((el) => {
+    el.addEventListener('click', () => {
+      selectTextType(el.dataset.textType);
     });
   });
   $$('[data-font]').forEach((el) => {
     el.addEventListener('click', () => {
-      state.font = el.dataset.font;
-      persist();
-      syncControls();
-      renderPreviewSoon();
+      recordChange(() => {
+        currentTextStyle().font = el.dataset.font;
+        persist();
+        syncTextControls();
+        renderPreviewSoon();
+        renderHero();
+        loadTextFonts();
+      });
+    });
+  });
+  $$('[data-weight]').forEach((el) => {
+    el.addEventListener('click', () => {
+      recordChange(() => {
+        currentTextStyle().weight = Number(el.dataset.weight);
+        persist();
+        syncTextControls();
+        renderPreviewSoon();
+        renderHero();
+      });
     });
   });
   $$('[data-weekstart]').forEach((el) => {
     el.addEventListener('click', () => {
-      state.weekStart = Number(el.dataset.weekstart);
-      persist();
-      syncControls();
-      renderPreviewSoon();
+      recordChange(() => {
+        state.weekStart = Number(el.dataset.weekstart);
+        persist();
+        syncControls();
+        renderPreviewSoon();
+      });
     });
   });
   $$('[data-opt]').forEach((input) => {
     input.addEventListener('change', () => {
-      state[input.dataset.opt] = input.checked;
-      persist();
-      syncControls();
-      renderPreviewSoon();
+      recordChange(() => {
+        state[input.dataset.opt] = input.checked;
+        persist();
+        syncControls();
+        renderPreviewSoon();
+      });
     });
   });
 }
@@ -1194,14 +2099,18 @@ function bindCalendarControls() {
     renderPhotoUISoon();
   });
   $('#titleText').addEventListener('input', (e) => {
+    const before = captureSnapshot();
     state.titleText = e.target.value.slice(0, 40);
     persist();
     renderPreviewSoon();
+    commitUndo(before, { key: 'titleText', coalesceMs: 800 });
   });
   $('#footerText').addEventListener('input', (e) => {
+    const before = captureSnapshot();
     state.footerText = e.target.value.slice(0, 40);
     persist();
     renderPreviewSoon();
+    commitUndo(before, { key: 'footerText', coalesceMs: 800 });
   });
 }
 
@@ -1359,10 +2268,10 @@ function bindPaste() {
   document.addEventListener('paste', (e) => {
     if (e.target.closest('input, textarea, select')) return;
     const files = [...(e.clipboardData ? e.clipboardData.files : [])];
-    const images = files.filter((f) => f.type && f.type.startsWith('image/'));
-    if (!images.length) return;
+    const usable = files.filter((f) => isImageFile(f) || isVideoFile(f));
+    if (!usable.length) return;
     e.preventDefault();
-    handleFiles(images, state.month).catch((err) => {
+    handleFiles(usable, state.month).catch((err) => {
       console.error(err);
       showToast('粘贴的照片没有放进去，再试一次。');
     });
@@ -1505,7 +2414,7 @@ async function loadUserPhotos() {
     try {
       const image = await loadImage(url);
       if (photos[month] && photos[month].url) URL.revokeObjectURL(photos[month].url);
-      photos[month] = { image, url, name: value.name || '照片' };
+      photos[month] = { image, url, name: value.name || '照片', blob: value.blob };
       state.photoMeta[month] = { name: value.name || '照片', w: value.w || image.naturalWidth, h: value.h || image.naturalHeight };
     } catch (err) {
       URL.revokeObjectURL(url);
@@ -1579,7 +2488,9 @@ async function init() {
   bindPaste();
   bindKeydates();
   bindDialogs();
+  bindVideoDialog();
   bindCrop();
+  bindUndoShortcuts();
   setupVoice();
 
   syncControls();
@@ -1595,6 +2506,7 @@ async function init() {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) fitStage(); });
   window.addEventListener('beforeunload', () => saveSettings(settingsPayload()));
 
+  loadTextFonts();
   loadCredits();
 
   try {
@@ -1623,7 +2535,10 @@ async function init() {
     paperMm,
     preparePrintPages: () => preparePrint($('#print-root'), paperMm(), (month, width) => renderOptions(month, width)),
     samplesReady: () => samplesReady,
-    fontsReady: () => fontsReady
+    fontsReady: () => fontsReady,
+    undo: () => undo(),
+    redo: () => redo(),
+    undoDepth: () => undoStack.length
   };
 }
 

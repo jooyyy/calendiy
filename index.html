@@ -3,12 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>日历 DIY · 把你的照片做成一份日历</title>
-  <meta name="description" content="在浏览器里把自己的照片做成 2027 年日历：选纸张、排照片、标关键日期，导出 PDF 或 PNG。照片不上传，也不需要账号。">
-  <meta name="theme-color" content="#f5f1e8">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23f5f1e8'/%3E%3Crect x='4.5' y='4.5' width='23' height='23' rx='5' fill='none' stroke='%23b4452a'/%3E%3Ctext x='16' y='22' text-anchor='middle' font-family='serif' font-size='16' fill='%239a3a22'%3E日%3C/text%3E%3C/svg%3E">
-  <meta property="og:title" content="日历 DIY · 把你的照片做成一份日历">
-  <meta property="og:description" content="照片只在浏览器里处理，不上传、不需要账号。支持 A4 / A5 / 7 寸 / 6 寸，打印或导出 PNG。">
+  <title>日历 DIY</title>
+  <meta name="description" content="把自己的照片做成一份可以打印的日历。">
+  <meta name="theme-color" content="#f3eee2">
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <meta property="og:title" content="日历 DIY">
+  <meta property="og:description" content="把自己的照片做成一份可以打印的日历。">
   <meta property="og:type" content="website">
   <link rel="preload" href="assets/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/InstrumentSerif-Italic.woff2" as="font" type="font/woff2" crossorigin>
@@ -20,12 +20,14 @@
   <header class="site-nav">
     <div class="nav-inner">
       <a class="brand" href="#top" aria-label="日历 DIY 首页">
-        <span class="brand-mark" aria-hidden="true">日</span>
-        <span class="brand-text">calendar<em>·</em>diy</span>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><defs><filter id="roughNav" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G"/></filter></defs><circle cx="32" cy="32" r="30" fill="#7d8058"/><g filter="url(#roughNav)" fill="none" stroke="#f7f2e4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="17" y="21" width="30" height="27" rx="2.5"/><path d="M17 29.5h30"/><path d="M24 15.5v9.5M40 15.5v9.5"/><ellipse cx="24" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/><ellipse cx="40" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/></g></svg>
+        </span>
+        <span class="brand-text">日历<em>DIY</em></span>
       </a>
       <nav class="nav-links" aria-label="页面导航">
-        <a href="#editor">编辑器</a>
-        <a href="#sizes">尺寸</a>
+        <a href="#editor">排版</a>
+        <a href="#sizes">纸张</a>
         <a href="#export">打印</a>
       </nav>
       <button class="btn btn-ghost nav-export" id="navExport" type="button">导出</button>
@@ -36,29 +38,24 @@
     <section class="hero">
       <div class="hero-inner">
         <div class="hero-copy">
-          <p class="eyebrow">一张纸，十二个月</p>
-          <h1>把自己的照片，<br>做成一份<em>日历</em>。</h1>
-          <p class="lede">挑十二张照片，选一种纸张，标上生日和纪念日。在浏览器里排版，打印出来，或者存成一张 PNG。照片不会离开这台电脑。</p>
+          <h1>把日子，<br>做成一本<em>日历</em>。</h1>
+          <svg class="hero-squiggle" viewBox="0 0 260 18" aria-hidden="true"><path d="M4 11c34-8 62 6 96-1s60-9 92-1 44 5 64-2" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
           <div class="hero-actions">
-            <a class="btn btn-accent" href="#editor">开始做一份日历</a>
-            <a class="btn btn-quiet" href="#export">看怎么导出</a>
+            <a class="btn btn-accent" href="#editor">开始排版</a>
           </div>
-          <p class="hero-note">不需要注册 · 不上传照片 · 免费</p>
         </div>
         <div class="hero-art">
           <div class="hero-paper">
-            <canvas id="heroCanvas" width="900" height="1341" role="img" aria-label="用样张实时渲染的 6 寸日历示例"></canvas>
+            <canvas id="heroCanvas" width="900" height="1341" role="img" aria-label="日历示例"></canvas>
           </div>
-          <p class="hero-caption"><span>6 寸 · 102 × 152 mm</span><span>Canvas 实时渲染</span></p>
         </div>
       </div>
     </section>
 
     <section class="editor" id="editor" aria-labelledby="editorTitle">
       <div class="section-head editor-head">
-        <p class="eyebrow">工作区</p>
-        <h2 id="editorTitle">排版、预览，一步到位。</h2>
-        <p>所有修改即时画进纸张。左边的面板是全部设置，中间的纸就是最终印出来的样子。</p>
+        <h2 id="editorTitle">排版</h2>
+        <svg class="head-squiggle" viewBox="0 0 160 14" aria-hidden="true"><path d="M4 9c26-6 48 4 76-1s48-6 76 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
       </div>
 
       <div class="workspace">
@@ -73,7 +70,7 @@
           <div class="panel-scroll">
             <section class="panel-section is-active" data-panel="layout" role="tabpanel" aria-label="版式">
               <div class="field">
-                <div class="field-label"><span>纸张尺寸</span><small>300 dpi 像素</small></div>
+                <div class="field-label"><span>纸张尺寸</span></div>
                 <div class="size-list" id="sizeList">
                   <button class="size-option" data-size="a4" type="button"><span class="size-dot"></span><span><strong>A4</strong><small>210 × 297 mm</small></span><em>2480 × 3508</em></button>
                   <button class="size-option" data-size="a5" type="button"><span class="size-dot"></span><span><strong>A5</strong><small>148 × 210 mm</small></span><em>1748 × 2480</em></button>
@@ -91,19 +88,19 @@
               </div>
 
               <div class="field">
-                <div class="field-label"><span>版式</span><small>照片与日期格的关系</small></div>
+                <div class="field-label"><span>版式</span><small>按月独立</small></div>
                 <div class="layout-list" id="layoutList">
                   <button class="layout-option" data-layout="stack" type="button">
                     <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="6" y="7" width="36" height="25" rx="1.5" class="la-photo"/><g class="la-grid"><path d="M7 40h34M7 47h34M14 37v17M22 37v17M30 37v17M38 37v17"/></g></svg></span>
-                    <span><strong>上图下历</strong><small>照片在上，日期格在下</small></span>
+                    <span><strong>上图下历</strong></span>
                   </button>
                   <button class="layout-option" data-layout="bleed" type="button">
                     <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-photo"/><rect x="5" y="38" width="34" height="17" rx="1.5" class="la-card"/><g class="la-grid"><path d="M8 46h26M8 50h26M15 44v9M23 44v9M31 44v9"/></g></svg></span>
-                    <span><strong>满版出血</strong><small>照片铺满，日历压角</small></span>
+                    <span><strong>满版出血</strong></span>
                   </button>
                   <button class="layout-option" data-layout="split" type="button">
                     <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="1" y="1" width="22" height="58" class="la-photo"/><g class="la-grid"><path d="M27 30h17M27 37h17M27 44h17M31 27v20M36 27v20M41 27v20"/></g></svg></span>
-                    <span><strong>左图右历</strong><small>横向纸张更合适</small></span>
+                    <span><strong>左图右历</strong></span>
                   </button>
                 </div>
               </div>
@@ -118,30 +115,53 @@
                 <button class="btn btn-small btn-accent" id="addPhotos" type="button">添加照片</button>
                 <button class="btn btn-small btn-quiet" id="clearPhotos" type="button">全部清空</button>
               </div>
-              <p class="hint">多选照片会从 1 月开始按顺序放进 12 个月；单独替换某个月，点那一个格子。也可以把照片直接拖进页面或粘贴（<kbd>⌘V</kbd> / <kbd>Ctrl V</kbd>）。</p>
+              <p class="hint">JPG / PNG / HEIC / 视频</p>
               <div class="quality-card" id="qualityCard">
                 <span class="quality-bar"><i id="qualityBar"></i></span>
                 <p id="qualityNote">放一张照片，这里会显示打印质量。</p>
               </div>
-              <p class="hint privacy-hint"><span aria-hidden="true">●</span> 照片只存在这个浏览器的 IndexedDB 里，永远不会上传。</p>
             </section>
 
             <section class="panel-section" data-panel="style" role="tabpanel" aria-label="样式" hidden>
               <div class="field">
-                <div class="field-label"><span>主题</span><small>纸张与墨色</small></div>
-                <div class="theme-list" id="themeList">
-                  <button class="theme-option theme-paper" data-theme="paper" type="button"><span class="theme-swatch"><i></i><b>三月</b></span><span>素纸</span></button>
-                  <button class="theme-option theme-kraft" data-theme="kraft" type="button"><span class="theme-swatch"><i></i><b>三月</b></span><span>暖褐</span></button>
-                  <button class="theme-option theme-ink" data-theme="ink" type="button"><span class="theme-swatch"><i></i><b>三月</b></span><span>墨黑</span></button>
+                <div class="field-label"><span>文字类型</span><small>点画布上的文字，或在这里选</small></div>
+                <div class="text-type-list" role="group" aria-label="文字类型">
+                  <button class="text-type" data-text-type="header" type="button">年份 / 月份</button>
+                  <button class="text-type is-active" data-text-type="day" type="button">日期</button>
+                  <button class="text-type" data-text-type="week" type="button">星期</button>
+                  <button class="text-type" data-text-type="label" type="button">农历 / 节气 / 节日</button>
                 </div>
               </div>
               <div class="field">
-                <div class="field-label"><span>中文字体</span></div>
-                <div class="segmented" role="group" aria-label="中文字体">
-                  <button class="seg is-active" data-font="serif" type="button">宋体</button>
+                <div class="field-label"><span>字体</span><small id="textTypeLabel">日期</small></div>
+                <div class="segmented seg-3" role="group" aria-label="当前类型的字体">
+                  <button class="seg is-active" data-font="lazy" type="button">慵懒</button>
                   <button class="seg" data-font="sans" type="button">黑体</button>
+                  <button class="seg" data-font="serif" type="button">宋体</button>
                 </div>
-                <p class="hint">月名的英文固定用 Instrument Serif；中文用系统里的宋体 / 黑体，不额外下载字体。</p>
+              </div>
+              <div class="field">
+                <div class="field-label"><span>字重</span></div>
+                <div class="segmented seg-3" role="group" aria-label="当前类型的字重">
+                  <button class="seg is-active" data-weight="300" type="button">细</button>
+                  <button class="seg" data-weight="400" type="button">常规</button>
+                  <button class="seg" data-weight="700" type="button">粗</button>
+                </div>
+              </div>
+              <div class="field">
+                <div class="field-label"><span>手写英文</span></div>
+                <div class="font-grid" role="group" aria-label="手写英文字体">
+                  <button class="font-chip" data-font="badscript" type="button" style="font-family:'CalBadScript',cursive">Bad Script</button>
+                  <button class="font-chip" data-font="caveat" type="button" style="font-family:'CalCaveat',cursive">Caveat</button>
+                  <button class="font-chip" data-font="comingsoon" type="button" style="font-family:'CalComingSoon',cursive">Coming Soon</button>
+                  <button class="font-chip" data-font="daniel" type="button" style="font-family:'CalDaniel',cursive">Daniel</button>
+                  <button class="font-chip" data-font="gochi" type="button" style="font-family:'CalGochiHand',cursive">Gochi Hand</button>
+                  <button class="font-chip" data-font="kalam" type="button" style="font-family:'CalKalam',cursive">Kalam</button>
+                  <button class="font-chip" data-font="patrick" type="button" style="font-family:'CalPatrickHand',cursive">Patrick Hand</button>
+                  <button class="font-chip" data-font="reenie" type="button" style="font-family:'CalReenieBeanie',cursive">Reenie Beanie</button>
+                  <button class="font-chip" data-font="schoolbell" type="button" style="font-family:'CalSchoolbell',cursive">Schoolbell</button>
+                  <button class="font-chip" data-font="walter" type="button" style="font-family:'CalWalterTurncoat',cursive">Walter Turncoat</button>
+                </div>
               </div>
             </section>
 
@@ -164,19 +184,11 @@
               </div>
 
               <div class="field toggle-field">
-                <label class="toggle-row"><span><strong>农历</strong><small>初一显示月名</small></span><input type="checkbox" data-opt="showLunar" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>节气</strong><small>清明、冬至等</small></span><input type="checkbox" data-opt="showSolarTerm" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>节日与调休</strong><small>法定节假日、休 / 班</small></span><input type="checkbox" data-opt="showHolidays" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>周末着色</strong><small>周六、周日的日子用强调色</small></span><input type="checkbox" data-opt="colorWeekend" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>英文月名</strong><small>MARCH</small></span><input type="checkbox" data-opt="showMonthEnglish" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>顶部标题</strong><small>页眉与年份</small></span><input type="checkbox" data-opt="showTopTitle" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>底部落款</strong><small>域名与页码</small></span><input type="checkbox" data-opt="showFooter" checked><i class="switch" aria-hidden="true"></i></label>
-              </div>
-
-              <div class="field">
-                <div class="field-label"><span>页眉 / 落款文字</span><small>留空用默认</small></div>
-                <input class="text-input" id="titleText" type="text" maxlength="40" placeholder="页眉，例如：家里的一年" autocomplete="off">
-                <input class="text-input spaced" id="footerText" type="text" maxlength="40" placeholder="落款，例如：calendarbianzhou" autocomplete="off">
+                <label class="toggle-row"><span><strong>农历</strong></span><input type="checkbox" data-opt="showLunar" checked><i class="switch" aria-hidden="true"></i></label>
+                <label class="toggle-row"><span><strong>节气</strong></span><input type="checkbox" data-opt="showSolarTerm" checked><i class="switch" aria-hidden="true"></i></label>
+                <label class="toggle-row"><span><strong>节日</strong></span><input type="checkbox" data-opt="showHolidays" checked><i class="switch" aria-hidden="true"></i></label>
+                <label class="toggle-row"><span><strong>周末着色</strong></span><input type="checkbox" data-opt="colorWeekend" checked><i class="switch" aria-hidden="true"></i></label>
+                <label class="toggle-row"><span><strong>顶部标题</strong></span><input type="checkbox" data-opt="showTopTitle" checked><i class="switch" aria-hidden="true"></i></label>
               </div>
 
               <hr class="rule">
@@ -190,7 +202,7 @@
                   </button>
                   <button class="btn btn-small btn-accent" id="kdAdd" type="button">添加</button>
                 </div>
-                <p class="hint" id="voiceHint">说“三月八号，妈妈生日”，识别完再确认。也可以直接打字。</p>
+                <p class="hint" id="voiceHint" hidden></p>
                 <button class="text-btn" id="kdManual" type="button">+ 手动填写</button>
                 <div class="kd-list" id="kdList"></div>
               </div>
@@ -222,7 +234,7 @@
               <output id="zoomValue">100%</output>
               <button class="text-btn" id="zoomReset" type="button">复位</button>
             </label>
-            <div class="stage-hint">拖拽移动照片 · 滚轮缩放 · 双击复位</div>
+            <span class="stage-hint" id="cropHint">拖动照片调整可视区域</span>
           </div>
 
           <div class="thumbs" id="thumbs" aria-label="十二个月"></div>
@@ -232,9 +244,8 @@
 
     <section class="sizes-section" id="sizes" aria-labelledby="sizesTitle">
       <div class="section-head">
-        <p class="eyebrow">打印尺寸</p>
-        <h2 id="sizesTitle">四种纸，按真实毫米画。</h2>
-        <p>下面按比例画出纸张轮廓。所有尺寸都按 300 dpi 计算像素，打印店说“A4”或“6 寸”就能对上。</p>
+        <h2 id="sizesTitle">纸张尺寸</h2>
+        <svg class="head-squiggle" viewBox="0 0 160 14" aria-hidden="true"><path d="M4 9c26-6 48 4 76-1s48-6 76 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
       </div>
       <div class="size-cards">
         <button class="size-card" data-size="a4" type="button"><span class="paper-mini p-a4"><span>A4</span></span><strong>A4</strong><span>210 × 297 mm</span><em>2480 × 3508 px</em></button>
@@ -246,21 +257,11 @@
 
     <section class="export-section" id="export" aria-labelledby="exportTitle">
       <div class="export-inner">
-        <div class="export-copy">
-          <p class="eyebrow">导出与隐私</p>
-          <h2 id="exportTitle">照片不上传，<br>也不需要账号。</h2>
-          <p>照片在你的浏览器里被画进 Canvas，然后直接交给打印机或存成文件。服务器只送来这个页面本身。</p>
-          <div class="export-actions">
-            <button class="btn btn-light" id="btnPrint" type="button">打印 / 存成 PDF</button>
-            <button class="btn btn-outline-light" id="btnPng" type="button">导出当前月 PNG</button>
-          </div>
-          <p class="export-note">导出前会再提醒一次：没有任何照片离开这台设备。</p>
+        <h2 id="exportTitle">打印，<br>或者存成文件。</h2>
+        <div class="export-actions">
+          <button class="btn btn-light" id="btnPrint" type="button">打印 / 存成 PDF</button>
+          <button class="btn btn-outline-light" id="btnPng" type="button">导出当前月 PNG</button>
         </div>
-        <ol class="steps">
-          <li><span>01</span><div><strong>把照片放进来</strong><p>多选、拖拽或粘贴都行。没放照片的月份用 Unsplash 样张演示，并标着“样张”。</p></div></li>
-          <li><span>02</span><div><strong>调纸张与日期</strong><p>四种纸张、三种版式、三套主题。农历、节气、法定节假日随你开关。</p></div></li>
-          <li><span>03</span><div><strong>打印或存 PNG</strong><p>PDF 走浏览器打印，每页一个月；PNG 按 300 dpi 输出真实像素。</p></div></li>
-        </ol>
       </div>
     </section>
   </main>
@@ -268,19 +269,23 @@
   <footer class="site-footer">
     <div class="footer-inner">
       <div class="footer-brand">
-        <span class="brand-mark" aria-hidden="true">日</span>
-        <div><strong>日历 DIY</strong><p>calendar.bianzhou.net</p></div>
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64"><defs><filter id="roughFoot" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G"/></filter></defs><circle cx="32" cy="32" r="30" fill="#7d8058"/><g filter="url(#roughFoot)" fill="none" stroke="#f7f2e4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="17" y="21" width="30" height="27" rx="2.5"/><path d="M17 29.5h30"/><path d="M24 15.5v9.5M40 15.5v9.5"/><ellipse cx="24" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/><ellipse cx="40" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/></g></svg>
+        </span>
+        <div><strong>日历 DIY</strong></div>
       </div>
       <div class="footer-credits">
         <p>样张摄影来自 <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>：</p>
         <ul id="creditsList"><li>正在读取署名…</li></ul>
-        <p class="fine">样张仅用于演示，会被你的照片替换。农历与节气由 <a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT）换算。</p>
+        <p class="fine">农历与节气由 <a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT）换算。</p>
       </div>
     </div>
   </footer>
 
   <!-- 照片输入：单月替换和多选添加共用 -->
-  <input type="file" id="fileInput" accept="image/*" multiple hidden>
+  <input type="file" id="fileInput" accept="image/*,video/*,.heic,.heif" multiple hidden>
+  <input type="hidden" id="titleText" value="">
+  <input type="hidden" id="footerText" value="">
 
   <!-- 语音 / 手动添加关键日期 -->
   <dialog class="dialog" id="dateDialog" aria-labelledby="dateDialogTitle">
@@ -334,6 +339,27 @@
     </div>
   </dialog>
 
+
+  <!-- 视频抽帧 -->
+  <dialog class="dialog video-dialog" id="videoDialog" aria-labelledby="videoDialogTitle">
+    <div class="dialog-head">
+      <div>
+        <p class="eyebrow">视频</p>
+        <h3 id="videoDialogTitle">选一帧</h3>
+      </div>
+      <button class="icon-btn" id="videoDialogClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="video-stage"><video id="videoPreview" playsinline muted preload="metadata"></video></div>
+    <div class="video-controls">
+      <input id="videoRange" type="range" min="0" max="0" step="0.05" value="0" aria-label="选择视频时间">
+      <span class="video-time" id="videoTime">0.00s</span>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-quiet" id="videoCancel" type="button">取消</button>
+      <button class="btn btn-accent" id="videoConfirm" type="button">使用这一帧</button>
+    </div>
+  </dialog>
+
   <!-- 导出前的隐私提示 -->
   <dialog class="dialog dialog-small" id="exportDialog" aria-labelledby="exportDialogTitle">
     <div class="dialog-head">
@@ -358,6 +384,7 @@
 
   <div id="print-root" aria-hidden="true"></div>
 
+  <script src="assets/vendor/heic-to.js"></script>
   <script src="assets/vendor/lunar.js"></script>
   <script type="module" src="js/main.js"></script>
 </body>

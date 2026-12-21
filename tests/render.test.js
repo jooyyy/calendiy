@@ -37,3 +37,87 @@ test('panCrop：源区域永远在图内', () => {
   assert.ok(src.sx >= 0 && src.sx + src.sw <= IMG.w + 0.001);
   assert.ok(src.sy >= 0 && src.sy + src.sh <= IMG.h + 0.001);
 });
+
+test('getPhotoFrameLimits / getPhotoAreaMm：照片高度可拖动并限制在合理范围', async () => {
+  const { getPhotoFrameLimits, getPhotoAreaMm } = await import('../js/render.js');
+  const paper = { w: 210, h: 297 };
+  const image = { naturalWidth: 2316, naturalHeight: 3088 };
+  const limits = getPhotoFrameLimits(paper);
+  assert.ok(limits.min > 0 && limits.min < limits.max && limits.max < 1);
+  const low = getPhotoAreaMm('stack', paper, image, 0.01);
+  const high = getPhotoAreaMm('stack', paper, image, 2);
+  assert.ok(Math.abs(low.h - limits.minH) < 0.001);
+  assert.ok(Math.abs(high.h - limits.maxH) < 0.001);
+  const pad = Math.min(paper.w, paper.h) * 0.055;
+  assert.ok(Math.abs(high.w - (paper.w - pad * 2)) < 0.001);
+});
+
+test('stack 布局：照片高度变化时日期格联动，底部保持固定', async () => {
+  const { getPhotoFrameLimits, getLayoutGeometry } = await import('../js/render.js');
+  const paper = { w: 210, h: 297 };
+  const image = { naturalWidth: 2316, naturalHeight: 3088 };
+  const limits = getPhotoFrameLimits(paper);
+  const opts = (frame) => ({ photo: { image }, photoFrame: frame });
+  const low = getLayoutGeometry(paper, 'stack', opts(limits.min));
+  const high = getLayoutGeometry(paper, 'stack', opts(limits.max));
+  assert.equal(low.photo.y, high.photo.y);
+  assert.ok(high.photo.h > low.photo.h);
+  assert.ok(high.grid.y > low.grid.y);
+  assert.ok(high.grid.h < low.grid.h);
+  const lowBottom = low.grid.y + low.grid.h;
+  const highBottom = high.grid.y + high.grid.h;
+  assert.ok(Math.abs(lowBottom - highBottom) < 0.001);
+  assert.ok(high.grid.h >= paper.h * 0.2);
+});
+
+test('stack 布局：照片宽度可编辑并保持居中，日期格不受宽度影响', async () => {
+  const { getPhotoFrameLimits, getPhotoAreaMm, getLayoutGeometry } = await import('../js/render.js');
+  const paper = { w: 210, h: 297 };
+  const image = { naturalWidth: 2316, naturalHeight: 3088 };
+  const limits = getPhotoFrameLimits(paper);
+  const frameH = 0.42;
+  const narrow = getPhotoAreaMm('stack', paper, image, { h: frameH, w: 0.01 });
+  const wide = getPhotoAreaMm('stack', paper, image, { h: frameH, w: 1 });
+  assert.ok(Math.abs(narrow.w - limits.minW) < 0.001);
+  assert.ok(Math.abs(wide.w - limits.maxW) < 0.001);
+  assert.ok(Math.abs((narrow.x + narrow.w / 2) - paper.w / 2) < 0.001);
+  assert.ok(Math.abs((wide.x + wide.w / 2) - paper.w / 2) < 0.001);
+  const gNarrow = getLayoutGeometry(paper, 'stack', { photo: { image }, photoFrame: { h: frameH, w: 0.3 } });
+  const gWide = getLayoutGeometry(paper, 'stack', { photo: { image }, photoFrame: { h: frameH, w: 0.9 } });
+  assert.equal(gNarrow.grid.y, gWide.grid.y);
+  assert.equal(gNarrow.grid.h, gWide.grid.h);
+  assert.ok(Math.abs(gNarrow.grid.x + gNarrow.grid.w / 2 - paper.w / 2) < 0.001);
+});
+
+
+test('stack 布局：日期区宽度可调整并保持居中，照片不受影响', async () => {
+  const { getDateFrameLimits, getLayoutGeometry } = await import('../js/render.js');
+  const paper = { w: 210, h: 297 };
+  const image = { naturalWidth: 2316, naturalHeight: 3088 };
+  const limits = getDateFrameLimits(paper);
+  const opts = (dateFrame) => ({ photo: { image }, photoFrame: 0.42, dateFrame });
+  const narrow = getLayoutGeometry(paper, 'stack', opts({ w: 0.1 }));
+  const wide = getLayoutGeometry(paper, 'stack', opts({ w: 2 }));
+  assert.ok(Math.abs(narrow.grid.w - limits.minW) < 0.001);
+  assert.ok(Math.abs(wide.grid.w - limits.maxW) < 0.001);
+  assert.ok(Math.abs((narrow.grid.x + narrow.grid.w / 2) - paper.w / 2) < 0.001);
+  assert.ok(Math.abs((wide.grid.x + wide.grid.w / 2) - paper.w / 2) < 0.001);
+  assert.equal(narrow.photo.x, wide.photo.x);
+  assert.equal(narrow.photo.w, wide.photo.w);
+  assert.equal(narrow.grid.y, wide.grid.y);
+  assert.equal(narrow.grid.h, wide.grid.h);
+});
+
+test('stack 布局：日期区上沿拖动等价于调整照片高度，底部保持固定', async () => {
+  const { getPhotoFrameLimits, getLayoutGeometry } = await import('../js/render.js');
+  const paper = { w: 210, h: 297 };
+  const image = { naturalWidth: 2316, naturalHeight: 3088 };
+  const limits = getPhotoFrameLimits(paper);
+  const opts = (photoFrame) => ({ photo: { image }, photoFrame, dateFrame: { w: 0.9 } });
+  const tallPhoto = getLayoutGeometry(paper, 'stack', opts({ h: limits.max, w: 1 }));
+  const shortPhoto = getLayoutGeometry(paper, 'stack', opts({ h: limits.min, w: 1 }));
+  assert.ok(shortPhoto.grid.y < tallPhoto.grid.y);
+  assert.ok(shortPhoto.grid.h > tallPhoto.grid.h);
+  assert.ok(Math.abs((shortPhoto.grid.y + shortPhoto.grid.h) - (tallPhoto.grid.y + tallPhoto.grid.h)) < 0.001);
+  assert.ok(shortPhoto.grid.h >= paper.h * 0.3);
+});

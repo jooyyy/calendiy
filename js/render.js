@@ -8,9 +8,9 @@ export const THEMES = {
   paper: {
     id: 'paper',
     name: '素纸',
-    paper: '#f5f1e8', paper2: '#ece6da', ink: '#1f1b16', ink2: '#3a342c',
-    muted: '#6f675b', line: 'rgba(31,27,22,0.14)', lineStrong: 'rgba(31,27,22,0.28)',
-    accent: '#b4452a', accentSoft: '#f3ddd3', accentText: '#9a3a22', photoBg: '#e6dfd2'
+    paper: '#ffffff', paper2: '#f4f4f2', ink: '#34362c', ink2: '#4b4d40',
+    muted: '#7f7c6c', line: 'rgba(52,54,44,0.16)', lineStrong: 'rgba(52,54,44,0.34)',
+    accent: '#a56f55', accentSoft: '#efdfd4', accentText: '#8a5942', photoBg: '#f2f2f0'
   },
   ink: {
     id: 'ink',
@@ -31,7 +31,62 @@ export const THEMES = {
 const SERIF_CN = '"Songti SC","STSong","Noto Serif CJK SC","Songti TC",serif';
 const SANS_CN = '-apple-system,"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC",sans-serif';
 const SERIF_LATIN = '"Instrument Serif","Songti SC",serif';
+const HAND_CN = '"Kaiti SC","STKaiti","KaiTi","Kaiti TC","Songti SC",serif';
+const LAZY_CN = '"ZichaoLazy","Kaiti SC","STKaiti","KaiTi","PingFang SC",sans-serif';
 const MONO = 'ui-monospace,"SF Mono",Menlo,monospace';
+
+const FONT_FAMILIES = {
+  lazy: LAZY_CN,
+  sans: SANS_CN,
+  serif: SERIF_CN,
+  badscript: '"CalBadScript","Kaiti SC","STKaiti","KaiTi","Songti SC","PingFang SC",sans-serif',
+  caveat: '"CalCaveat","Kaiti SC","STKaiti","KaiTi","Songti SC","PingFang SC",sans-serif',
+  comingsoon: '"CalComingSoon","Kaiti SC","STKaiti","KaiTi","Songti SC","PingFang SC",sans-serif',
+  daniel: '"CalDaniel","Kaiti SC","STKaiti","KaiTi","Songti SC","PingFang SC",sans-serif',
+  gochi: '"CalGochiHand","Kaiti SC","STKaiti","KaiTi","Songti SC","PingFang SC",sans-serif',
+  kalam: '"CalKalam","Kaiti SC","STKaiti","KaiTi","Songti SC","PingFang SC",sans-serif',
+  patrick: '"CalPatrickHand","Kaiti SC","STKaiti","KaiTi","Songti SC","PingFang SC",sans-serif',
+  reenie: '"CalReenieBeanie","Kaiti SC","STKaiti","KaiTi","Songti SC","PingFang SC",sans-serif',
+  schoolbell: '"CalSchoolbell","Kaiti SC","STKaiti","KaiTi","Songti SC","PingFang SC",sans-serif',
+  walter: '"CalWalterTurncoat","Kaiti SC","STKaiti","KaiTi","Songti SC","PingFang SC",sans-serif',
+};
+
+// 日历里按组件类型拆分的文字样式：年月、星期、日期、农历/节气/节日
+export const TEXT_TYPES = ['header', 'week', 'day', 'label'];
+
+export function defaultTextStyles(font = 'lazy') {
+  return {
+    header: { font, weight: font === 'sans' ? 500 : 400 },
+    week: { font, weight: font === 'sans' ? 500 : 400 },
+    day: { font, weight: font === 'sans' ? 500 : 300 },
+    label: { font, weight: 400 }
+  };
+}
+
+export function normalizeTextStyles(raw, fallbackFont = 'lazy') {
+  const fallback = FONT_FAMILIES[fallbackFont] ? fallbackFont : 'lazy';
+  const base = defaultTextStyles(fallback);
+  const source = raw && typeof raw === 'object' ? raw : {};
+  const out = {};
+  for (const type of TEXT_TYPES) {
+    const item = source[type] && typeof source[type] === 'object' ? source[type] : {};
+    const font = FONT_FAMILIES[item.font] ? item.font : base[type].font;
+    const rawWeight = Number(item.weight);
+    const weight = [300, 400, 700].includes(rawWeight) ? rawWeight : base[type].weight;
+    out[type] = { font, weight };
+  }
+  return out;
+}
+
+function textStyleFor(opts, type) {
+  const styles = opts && opts.textStyles;
+  const item = styles && styles[type] && typeof styles[type] === 'object' ? styles[type] : null;
+  const legacyFont = opts && FONT_FAMILIES[opts.font] ? opts.font : 'lazy';
+  const font = item && FONT_FAMILIES[item.font] ? item.font : legacyFont;
+  const rawWeight = item ? Number(item.weight) : NaN;
+  const weight = [300, 400, 700].includes(rawWeight) ? rawWeight : (type === 'day' ? 300 : 400);
+  return { font, family: FONT_FAMILIES[font] || LAZY_CN, weight: String(weight) };
+}
 
 export const LAYOUTS = {
   stack: { id: 'stack', name: '上图下历', hint: '照片在上，日期格在下' },
@@ -145,9 +200,51 @@ export function zoomCrop(crop, zoom) {
 
 // ---------- 几何 ----------
 
+function stackMetrics(paper) {
+  const { w, h } = paper;
+  const pad = Math.min(w, h) * 0.055;
+  const innerW = w - pad * 2;
+  const topInset = Math.min(pad, h * 0.02);
+  const headerH = Math.min(h * 0.045, innerW * 0.075);
+  const gap = h * 0.022;
+  const gridMin = h * 0.30;
+  const photoY = topInset + headerH + h * 0.01;
+  const minPhotoH = h * 0.18;
+  const maxPhotoH = Math.max(h * 0.34, h - pad - gridMin - gap * 1.4 - photoY);
+  return { pad, innerW, topInset, headerH, gap, gridMin, photoY, minPhotoH, maxPhotoH };
+}
+
+// 上图下历：日期区宽度可独立调整并保持居中；高度通过拖日期区上沿与照片联动
+export function getDateFrameLimits(paper) {
+  const m = stackMetrics(paper);
+  const minW = m.innerW * 0.5;
+  return {
+    minW,
+    maxW: m.innerW,
+    minWFrac: 0.5,
+    maxWFrac: 1
+  };
+}
+
+// 上图下历：照片宽高都可拖动；高度以底部日期格至少保留 gridMin 为界
+export function getPhotoFrameLimits(paper) {
+  const m = stackMetrics(paper);
+  const minPhotoW = m.innerW * 0.3;
+  return {
+    min: m.minPhotoH / paper.h,
+    max: m.maxPhotoH / paper.h,
+    minH: m.minPhotoH,
+    maxH: m.maxPhotoH,
+    minW: minPhotoW,
+    maxW: m.innerW,
+    minWFrac: 0.3,
+    maxWFrac: 1
+  };
+}
+
 function baseGeometry(paper, layout, opts) {
   const { w, h } = paper;
-  const pad = Math.min(w, h) * 0.05;
+  const pad = Math.min(w, h) * 0.055;
   const portrait = h >= w;
   const topH = opts.showTopTitle ? Math.min(w, h) * 0.048 : 0;
 
@@ -162,7 +259,7 @@ function baseGeometry(paper, layout, opts) {
     };
     const cardPad = cardH * 0.05;
     const monthH = cardH * 0.15;
-    const footerH = opts.showFooter ? cardH * 0.055 : 0;
+    const footerH = 0;
     const month = { x: card.x + cardPad, y: card.y + cardPad, w: card.w - cardPad * 2, h: monthH };
     const grid = {
       x: card.x + cardPad,
@@ -185,7 +282,7 @@ function baseGeometry(paper, layout, opts) {
     const width = w - x - pad;
     const monthTop = pad + topH + h * 0.016;
     const monthH = Math.min(h * 0.1, width * 0.42);
-    const footerH = opts.showFooter ? h * 0.03 : 0;
+    const footerH = 0;
     const gridY = monthTop + monthH + h * 0.022;
     return {
       pad, topH, portrait, photoW,
@@ -197,26 +294,68 @@ function baseGeometry(paper, layout, opts) {
     };
   }
 
-  // stack
-  const photoY = pad + topH + (topH ? h * 0.014 : h * 0.02);
-  const photoH = h * 0.42;
-  const monthY = photoY + photoH + h * 0.028;
-  const monthH = h * 0.075;
-  const footerH = opts.showFooter ? h * 0.025 : 0;
-  const gridY = monthY + monthH + h * 0.012;
+  // stack：年+英文月吸顶在右上角，照片按原图比例自适应，日期格在下方
+  const { innerW, topInset, headerH, gap, photoY, minPhotoH, maxPhotoH } = stackMetrics(paper);
+  const footerH = 0;
+
+  const img = opts.photo && opts.photo.image;
+  const rawFrame = opts.photoFrame;
+  const frameObj = rawFrame && typeof rawFrame === 'object' ? rawFrame : null;
+  const frameH = frameObj ? Number(frameObj.h) : Number(rawFrame);
+  const frameW = frameObj ? Number(frameObj.w) : NaN;
+  const hasH = Number.isFinite(frameH) && frameH > 0;
+  const hasW = Number.isFinite(frameW) && frameW > 0;
+  const minPhotoW = innerW * 0.3;
+  let photoW = innerW;
+  let photoH = innerW * 0.68;
+  if (img && img.naturalWidth && img.naturalHeight) {
+    const ratio = img.naturalHeight / img.naturalWidth;
+    photoH = innerW * ratio;
+    if (photoH > maxPhotoH) {
+      photoH = maxPhotoH;
+      photoW = photoH / ratio;
+    } else if (photoH < minPhotoH) {
+      photoH = minPhotoH;
+      photoW = innerW;
+    }
+  }
+  if (hasH) photoH = clamp(frameH * h, minPhotoH, maxPhotoH);
+  if (hasW) photoW = clamp(frameW * innerW, minPhotoW, innerW);
+  else if (hasH) photoW = innerW;
+  const photoX = pad + (innerW - photoW) / 2;
+  const gridY = photoY + photoH + gap;
+  const rawDate = opts.dateFrame;
+  const frameDateW = rawDate && typeof rawDate === 'object' ? Number(rawDate.w) : NaN;
+  const dateW = Number.isFinite(frameDateW) && frameDateW > 0 ? clamp(frameDateW, 0.5, 1) : 0.9;
+  const gridW = innerW * dateW;
+  // 日期格顶部跟随照片下沿，底部固定，行高随剩余空间联动
+  const gridH = Math.max(h * 0.2, h - pad - footerH - gridY - gap * 0.5);
   return {
     pad, topH, portrait,
-    photo: { x: pad, y: photoY, w: w - pad * 2, h: photoH },
-    month: { x: pad, y: monthY, w: w - pad * 2, h: monthH },
-    grid: { x: pad, y: gridY, w: w - pad * 2, h: h - pad - footerH - gridY },
-    footer: { x: pad, y: h - pad - footerH * 0.72, w: w - pad * 2, h: footerH },
-    topbar: { x: pad, y: pad, w: w - pad * 2, h: Math.min(w, h) * 0.05 }
+    photo: { x: photoX, y: photoY, w: photoW, h: photoH },
+    month: { x: pad, y: topInset, w: innerW, h: headerH },
+    grid: { x: pad + (innerW - gridW) / 2, y: gridY, w: gridW, h: gridH },
+    footer: { x: pad, y: h - pad - footerH * 0.72, w: innerW, h: footerH },
+    topbar: { x: pad, y: topInset, w: innerW, h: headerH }
   };
 }
 
-export function getPhotoAreaMm(layout, paper) {
-  const g = baseGeometry(paper, layout, { showTopTitle: true, showFooter: true });
+export function getPhotoAreaMm(layout, paper, image, frame = null) {
+  const g = baseGeometry(paper, layout, {
+    showTopTitle: true,
+    showFooter: true,
+    photo: image ? { image } : null,
+    photoFrame: frame
+  });
   return g.photo;
+}
+
+export function getLayoutGeometry(paper, layout, opts = {}) {
+  return baseGeometry(paper, layout, {
+    showTopTitle: true,
+    showFooter: true,
+    ...opts
+  });
 }
 
 // ---------- 绘制 ----------
@@ -243,7 +382,7 @@ function drawPhoto(ctx, rect, opts, theme, radius) {
   } else {
     ctx.fillStyle = theme.photoBg;
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
-    setFont(ctx, Math.min(rect.w, rect.h) * 0.05, SERIF_CN);
+    setFont(ctx, Math.min(rect.w, rect.h) * 0.05, SANS_CN);
     ctx.fillStyle = theme.muted;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -286,48 +425,62 @@ function drawTopbar(ctx, rect, opts, theme, light = false) {
   ctx.fillText(`${String(opts.year)}`, rect.x + rect.w, rect.y + rect.h / 2);
 }
 
-function drawMonthTitle(ctx, rect, opts, theme, colorInk, colorMuted) {
-  const zh = MONTH_ZH[opts.month - 1];
-  const en = MONTH_EN[opts.month - 1];
-  const base = Math.min(rect.h * 0.78, rect.w * 0.15);
-  setFont(ctx, base, opts.font === 'sans' ? SANS_CN : SERIF_CN, opts.font === 'sans' ? '600' : '400');
-  ctx.fillStyle = colorInk;
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'alphabetic';
-  const baseline = rect.y + rect.h * 0.82;
-  const barW = Math.max(0.35, base * 0.035);
-  const textX = rect.x + Math.max(1.2, base * 0.15);
-  ctx.fillStyle = theme.accent;
-  ctx.fillRect(rect.x, baseline - base * 0.66, barW, base * 0.56);
-  ctx.fillStyle = colorInk;
-  ctx.fillText(zh, textX, baseline);
+function drawYearMonth(ctx, rect, opts, theme, colorInk, colorMuted, align = 'left', hits = null) {
+  // 年份在左，英文月份在右；两者顶部对齐，吸顶展示
+  const style = textStyleFor(opts, 'header');
+  const family = style.family;
+  const en = MONTH_EN[opts.month - 1].toUpperCase();
+  const monthSize = Math.min(rect.h * 0.58, rect.w * 0.065);
+  const yearSize = monthSize * 0.62;
+  const track = style.font === 'lazy' ? monthSize * 0.02 : monthSize * 0.08;
+  setFont(ctx, monthSize, family, style.weight);
+  const enW = measureTracked(ctx, en, track);
+  const yearText = String(opts.year);
+  setFont(ctx, yearSize, family, style.weight);
+  const yearW = ctx.measureText(yearText).width;
+  const gap = monthSize * 0.45;
+  const total = yearW + gap + enW;
+  const x0 = align === 'right' ? rect.x + rect.w - total : rect.x;
 
-  if (opts.showMonthEnglish) {
-    setFont(ctx, base * 0.34, SERIF_LATIN, '400');
-    ctx.fillStyle = colorMuted;
-    ctx.textAlign = 'right';
-    drawTracked(ctx, en, rect.x + rect.w, baseline - base * 0.06, base * 0.045, 'right');
+  // 以实际字形顶部对齐，而不是基线
+  setFont(ctx, monthSize, family, style.weight);
+  const monthCap = ctx.measureText('M').actualBoundingBoxAscent || monthSize * 0.72;
+  setFont(ctx, yearSize, family, style.weight);
+  const yearCap = ctx.measureText('2').actualBoundingBoxAscent || yearSize * 0.72;
+  const monthBaseline = rect.y + monthCap;
+  const yearBaseline = rect.y + yearCap;
+
+  ctx.textBaseline = 'alphabetic';
+  ctx.textAlign = 'left';
+  setFont(ctx, yearSize, family, style.weight);
+  ctx.fillStyle = colorMuted;
+  ctx.fillText(yearText, x0, yearBaseline);
+
+  setFont(ctx, monthSize, family, style.weight);
+  ctx.fillStyle = colorInk;
+  drawTracked(ctx, en, x0 + yearW + gap, monthBaseline, track, 'left');
+
+  if (hits) {
+    const cap = Math.max(monthCap, yearCap);
+    hits.push({ type: 'header', x: x0 - 0.6, y: rect.y - 0.4, w: total + 1.2, h: cap + 1.2 });
   }
-
-
 }
 
-function drawFooter(ctx, rect, opts, theme, color) {
-  if (!opts.showFooter) return;
-  setFont(ctx, Math.max(1.45, Math.min(2.05, rect.w * 0.012)), SANS_CN, '400');
-  ctx.fillStyle = color || theme.muted;
-  ctx.textBaseline = 'alphabetic';
-  ctx.textAlign = 'left';
-  const left = opts.footerText || 'calendar.bianzhou.net';
-  ctx.fillText(ellipsize(ctx, left, rect.w * 0.72), rect.x, rect.y + rect.h);
-  setFont(ctx, Math.max(1.45, Math.min(2.05, rect.w * 0.012)), MONO, '400');
-  ctx.textAlign = 'right';
-  ctx.fillText(`${String(opts.month).padStart(2, '0')} / 12`, rect.x + rect.w, rect.y + rect.h);
+function drawMonthTitle(ctx, rect, opts, theme, colorInk, colorMuted, hits = null) {
+  drawYearMonth(ctx, rect, opts, theme, colorInk, colorMuted, 'left', hits);
 }
 
-function drawWeekHeader(ctx, rect, labels, opts, theme, cellW) {
-  const size = clamp(cellW * 0.12, 1.6, 3.0);
-  setFont(ctx, size, SANS_CN, '500');
+// stack 的页眉：右上角一行「年份 + 英文月份」
+function drawStackHeader(ctx, rect, opts, theme, hits = null) {
+  drawYearMonth(ctx, rect, opts, theme, theme.ink, theme.muted, 'right', hits);
+}
+
+function drawFooter() {}
+
+function drawWeekHeader(ctx, rect, labels, opts, theme, cellW, hits = null) {
+  const style = textStyleFor(opts, 'week');
+  const size = clamp(cellW * 0.115, 1.5, 2.8);
+  setFont(ctx, size, style.family, style.weight);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   labels.forEach((label, i) => {
@@ -336,19 +489,49 @@ function drawWeekHeader(ctx, rect, labels, opts, theme, cellW) {
     ctx.fillStyle = weekend && opts.colorWeekend ? theme.accentText : theme.muted;
     ctx.fillText(label, rect.x + cellW * (i + 0.5), rect.y + rect.h * 0.56);
   });
-  ctx.strokeStyle = theme.line;
-  ctx.lineWidth = 0.25;
-  ctx.beginPath();
-  ctx.moveTo(rect.x, rect.y + rect.h);
-  ctx.lineTo(rect.x + rect.w, rect.y + rect.h);
-  ctx.stroke();
+  if (hits) {
+    hits.push({ type: 'week', x: rect.x, y: rect.y + rect.h * 0.12, w: rect.w, h: rect.h * 0.76 });
+  }
 }
 
-function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows) {
-  const pad = Math.min(cellW, rowH) * 0.09;
-  const daySize = clamp(Math.min(cellW * 0.3, rowH * 0.4), 2.1, 8.4);
+// 日期格下方只占一行：优先关键日期/节日/节气，没有就显示农历；
+// 农历初一（月份）与节气/节日同一天时写成「正月/立春」
+function cellLabel(cell, opts, theme) {
+  let extra = null;
+  let color = theme.accentText;
+  if (cell.keydates && cell.keydates.length) {
+    const more = cell.keydates.length > 1 ? ` +${cell.keydates.length - 1}` : '';
+    extra = cell.keydates[0].title + more;
+    color = theme.accent;
+  } else {
+    const fest = cell.festivals && cell.festivals.length
+      ? (cell.festivals.find((name) => name !== cell.jieQi) || cell.festivals[0])
+      : null;
+    if (fest) {
+      extra = fest;
+    } else if (opts.showSolarTerm && cell.jieQi) {
+      extra = cell.jieQi;
+    }
+  }
+
+  const monthLabel = opts.showLunar && cell.lunar && cell.lunar.day === 1
+    ? `${cell.lunar.monthName}月`
+    : null;
+  if (monthLabel && extra) return { text: `${monthLabel}/${extra}`, color };
+  if (monthLabel) return { text: monthLabel, color: theme.muted };
+  if (extra) return { text: extra, color };
+  if (opts.showLunar && cell.lunar && cell.lunar.dayName) {
+    return { text: cell.lunar.dayName, color: theme.muted };
+  }
+  return null;
+}
+
+function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows, hits = null) {
+  const pad = Math.min(cellW, rowH) * 0.08;
+  const daySize = clamp(Math.min(cellW * 0.27, rowH * 0.37), 1.95, 7.8);
   const labelSize = clamp(Math.min(cellW * 0.105, rowH * 0.15), 1.05, 2.7);
-  const family = opts.font === 'sans' ? SANS_CN : SERIF_CN;
+  const dayStyle = textStyleFor(opts, 'day');
+  const labelStyle = textStyleFor(opts, 'label');
 
   for (let row = 0; row < rows; row++) {
     for (let col = 0; col < 7; col++) {
@@ -356,17 +539,23 @@ function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows) {
       if (!cell) continue;
       const x = rect.x + col * cellW;
       const y = rect.y + row * rowH;
+      const cx = x + cellW / 2;
       const isWeekend = cell.isWeekend;
       const dayColor = isWeekend && opts.colorWeekend ? theme.accent : theme.ink;
 
-      // 公历日
-      setFont(ctx, daySize, family, opts.font === 'sans' ? '600' : '400');
+      if (hits) {
+        hits.push({ type: 'day', x: x + cellW * 0.1, y: y + rowH * 0.02, w: cellW * 0.8, h: rowH * 0.54 });
+        hits.push({ type: 'label', x: x + cellW * 0.04, y: y + rowH * 0.56, w: cellW * 0.92, h: rowH * 0.42 });
+      }
+
+      // 公历日：水平居中
+      setFont(ctx, daySize, dayStyle.family, dayStyle.weight);
       ctx.fillStyle = dayColor;
-      ctx.textAlign = 'left';
+      ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
       const numberBaseline = y + pad + daySize * 0.8;
       const dayText = String(cell.day);
-      ctx.fillText(dayText, x + pad, numberBaseline);
+      ctx.fillText(dayText, cx, numberBaseline);
       const dayTextWidth = ctx.measureText(dayText).width;
 
       // 今天：预览里在日子下面画一小段线，导出时不画
@@ -374,88 +563,27 @@ function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows) {
         ctx.strokeStyle = theme.accent;
         ctx.lineWidth = Math.max(0.28, daySize * 0.055);
         ctx.beginPath();
-        ctx.moveTo(x + pad, numberBaseline + daySize * 0.16);
-        ctx.lineTo(x + pad + dayTextWidth, numberBaseline + daySize * 0.16);
+        ctx.moveTo(cx - dayTextWidth / 2, numberBaseline + daySize * 0.16);
+        ctx.lineTo(cx + dayTextWidth / 2, numberBaseline + daySize * 0.16);
         ctx.stroke();
       }
 
-      // 休 / 班 角标：紧跟在日子后面，避免看起来像下一格的内容
-      if (cell.holiday && cell.holiday.work != null) {
-        const tag = cell.holiday.work ? '班' : '休';
-        const tagSize = clamp(Math.min(cellW * 0.15, labelSize * 1.05), 1.2, 2.2);
-        const bw = tagSize * 1.3;
-        const bh = tagSize * 1.3;
-        const gap = Math.max(0.7, daySize * 0.18);
-        const bx = Math.min(x + cellW - pad - bw, x + pad + dayTextWidth + gap);
-        const by = numberBaseline - bh + tagSize * 0.12;
-        ctx.fillStyle = cell.holiday.work ? theme.line : theme.accent;
-        roundRect(ctx, bx, by, bw, bh, Math.min(0.5, bw * 0.25));
-        ctx.fill();
-        setFont(ctx, tagSize, SANS_CN, '500');
-        ctx.fillStyle = cell.holiday.work ? theme.muted : theme.paper;
+      // 第二行标签（农历 / 节气 / 节日 / 关键日期）始终保持一行
+      const label = cellLabel(cell, opts, theme);
+      if (label) {
+        const lunarBaseline = Math.min(y + rowH - pad * 0.65, numberBaseline + labelSize * 3.1);
+        const fitted = fitText(ctx, label.text, cellW - pad * 2, labelSize, labelSize * 0.62, labelStyle.family, labelStyle.weight);
+        setFont(ctx, fitted.size, labelStyle.family, labelStyle.weight);
+        ctx.fillStyle = label.color;
         ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(tag, bx + bw / 2, by + bh / 2 + 0.05);
-      }
-
-      // 内容靠上聚在一起；格子很高时不要把农历甩到格子底部
-      const lunarBaseline = Math.min(y + rowH - pad * 0.65, numberBaseline + labelSize * 3.4);
-      let marker = null;
-      if (cell.keydates && cell.keydates.length) {
-        const extra = cell.keydates.length > 1 ? ` +${cell.keydates.length - 1}` : '';
-        marker = { text: cell.keydates[0].title + extra, color: theme.accent, dot: true };
-      } else if (cell.festivals && cell.festivals.length) {
-        marker = { text: cell.festivals[0], color: theme.accentText, dot: false };
-      } else if (cell.jieQi && cell.jieQi !== '清明') {
-        marker = { text: '', color: theme.muted, dot: false };
-      }
-      const markerBaseline = lunarBaseline - labelSize * 1.5;
-      const roomForMarker = marker && marker.text && markerBaseline > numberBaseline + daySize * 0.25;
-
-      if (opts.showLunar && cell.lunarText) {
         ctx.textBaseline = 'alphabetic';
-        let lunarText = cell.lunarText;
-        if (!opts.showSolarTerm && cell.jieQi) {
-          lunarText = cell.lunar.day === 1 ? `${cell.lunar.monthName}月` : cell.lunar.dayName;
-        }
-        const fitted = fitText(ctx, lunarText, cellW - pad * 2, labelSize, labelSize * 0.7, SANS_CN, '400');
-        setFont(ctx, fitted.size, SANS_CN, '400');
-        ctx.fillStyle = cell.jieQi ? theme.accentText : theme.muted;
-        ctx.textAlign = 'left';
-        ctx.fillText(fitted.text, x + pad, lunarBaseline);
-      }
-
-      if (roomForMarker) {
-        ctx.textBaseline = 'alphabetic';
-        let tx = x + pad;
-        let maxW = cellW - pad * 2;
-        if (marker.dot) {
-          const dotR = Math.max(0.35, labelSize * 0.2);
-          ctx.beginPath();
-          ctx.arc(tx + dotR, markerBaseline - labelSize * 0.3, dotR, 0, Math.PI * 2);
-          ctx.fillStyle = marker.color;
-          ctx.fill();
-          tx += dotR * 2 + labelSize * 0.35;
-          maxW -= dotR * 2 + labelSize * 0.35;
-        }
-        const fitted = fitText(ctx, marker.text, maxW, labelSize * 0.98, labelSize * 0.66, SANS_CN, '400');
-        setFont(ctx, fitted.size, SANS_CN, '400');
-        ctx.fillStyle = marker.color;
-        ctx.textAlign = 'left';
-        ctx.fillText(fitted.text, tx, markerBaseline);
-      } else if (marker && marker.dot) {
-        // 太挤时至少留一个关键日期圆点
-        const dotR = Math.max(0.35, daySize * 0.1);
-        ctx.beginPath();
-        ctx.arc(x + pad + ctx.measureText(String(cell.day)).width + dotR * 2.2, numberBaseline - daySize * 0.25, dotR, 0, Math.PI * 2);
-        ctx.fillStyle = theme.accent;
-        ctx.fill();
+        ctx.fillText(fitted.text, cx, lunarBaseline);
       }
     }
   }
 }
 
-function drawCalendarBlock(ctx, rect, data, opts, theme, maxRowHeight = Infinity) {
+function drawCalendarBlock(ctx, rect, data, opts, theme, maxRowHeight = Infinity, hits = null) {
   const rows = data.weeks.length;
   const cellW = rect.w / 7;
   const headerH = Math.min(cellW * 0.34, rect.h * 0.12);
@@ -463,8 +591,8 @@ function drawCalendarBlock(ctx, rect, data, opts, theme, maxRowHeight = Infinity
   if (Number.isFinite(maxRowHeight)) rowH = Math.min(rowH, maxRowHeight);
   const usedH = headerH + rowH * rows;
 
-  drawWeekHeader(ctx, { x: rect.x, y: rect.y, w: rect.w, h: headerH }, data.weekdayLabels, opts, theme, cellW);
-  drawCells(ctx, { x: rect.x, y: rect.y + headerH, w: rect.w, h: rowH * rows }, data.weeks.flat(), opts, theme, cellW, rowH, rows);
+  drawWeekHeader(ctx, { x: rect.x, y: rect.y, w: rect.w, h: headerH }, data.weekdayLabels, opts, theme, cellW, hits);
+  drawCells(ctx, { x: rect.x, y: rect.y + headerH, w: rect.w, h: rowH * rows }, data.weeks.flat(), opts, theme, cellW, rowH, rows, hits);
 
   return usedH;
 }
@@ -475,22 +603,85 @@ function drawPhotoOverlay(ctx, rect, opts, theme, position) {
   if (position === 'bottom-left') sampleBadge(ctx, rect.x + 22, rect.y + rect.h - 3.2, theme, true);
 }
 
-function drawStack(ctx, paper, g, opts, theme) {
-  drawTopbar(ctx, g.topbar, opts, theme);
-  drawPhoto(ctx, g.photo, opts, theme, Math.min(paper.w, paper.h) * 0.014);
+function drawPhotoGrip(ctx, x, y, w, h, axis, theme) {
+  const cx = x + w / 2;
+  const cy = y + h / 2;
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.strokeStyle = theme.lineStrong;
+  ctx.lineWidth = 0.3;
+  roundRect(ctx, x, y, w, h, Math.min(w, h) / 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = theme.muted;
+  ctx.lineWidth = 0.36;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  if (axis === 'v') {
+    ctx.moveTo(cx, cy - 1.15);
+    ctx.lineTo(cx, cy + 1.15);
+    ctx.moveTo(cx - 1.0, cy - 0.35);
+    ctx.lineTo(cx, cy - 1.35);
+    ctx.lineTo(cx + 1.0, cy - 0.35);
+    ctx.moveTo(cx - 1.0, cy + 0.35);
+    ctx.lineTo(cx, cy + 1.35);
+    ctx.lineTo(cx + 1.0, cy + 0.35);
+  } else {
+    ctx.moveTo(cx - 1.15, cy);
+    ctx.lineTo(cx + 1.15, cy);
+    ctx.moveTo(cx - 0.35, cy - 1.0);
+    ctx.lineTo(cx - 1.35, cy);
+    ctx.lineTo(cx - 0.35, cy + 1.0);
+    ctx.moveTo(cx + 0.35, cy - 1.0);
+    ctx.lineTo(cx + 1.35, cy);
+    ctx.lineTo(cx + 0.35, cy + 1.0);
+  }
+  ctx.stroke();
+}
+
+function drawPhotoHandle(ctx, rect, theme) {
+  // 仅屏幕预览显示：下沿调高度，左右两侧调宽度
+  const bottomW = Math.min(rect.w * 0.2, 15);
+  const bottomH = 4.2;
+  const sideW = 4.2;
+  const sideH = Math.min(rect.h * 0.28, 15);
+  ctx.save();
+  drawPhotoGrip(ctx, rect.x + rect.w / 2 - bottomW / 2, rect.y + rect.h - bottomH / 2, bottomW, bottomH, 'v', theme);
+  drawPhotoGrip(ctx, rect.x - sideW / 2, rect.y + rect.h / 2 - sideH / 2, sideW, sideH, 'h', theme);
+  drawPhotoGrip(ctx, rect.x + rect.w - sideW / 2, rect.y + rect.h / 2 - sideH / 2, sideW, sideH, 'h', theme);
+  ctx.restore();
+}
+
+function drawDateHandle(ctx, rect, theme) {
+  // 仅屏幕预览显示：上沿调日期区高度（与照片高度联动），左右两侧调宽度
+  const topW = Math.min(rect.w * 0.2, 15);
+  const topH = 4.2;
+  const sideW = 4.2;
+  const sideH = Math.min(rect.h * 0.28, 15);
+  ctx.save();
+  drawPhotoGrip(ctx, rect.x + rect.w / 2 - topW / 2, rect.y - topH / 2, topW, topH, 'v', theme);
+  drawPhotoGrip(ctx, rect.x - sideW / 2, rect.y + rect.h / 2 - sideH / 2, sideW, sideH, 'h', theme);
+  drawPhotoGrip(ctx, rect.x + rect.w - sideW / 2, rect.y + rect.h / 2 - sideH / 2, sideW, sideH, 'h', theme);
+  ctx.restore();
+}
+
+function drawStack(ctx, paper, g, opts, theme, hits = null) {
+  drawStackHeader(ctx, g.month, opts, theme, hits);
+  drawPhoto(ctx, g.photo, opts, theme, Math.min(paper.w, paper.h) * 0.008);
   drawPhotoOverlay(ctx, g.photo, opts, theme, 'top-right');
-  drawMonthTitle(ctx, g.month, opts, theme, theme.ink, theme.muted);
+  if (opts.showPhotoHandle && opts.photo && opts.photo.image) drawPhotoHandle(ctx, g.photo, theme);
 
   const data = buildMonth(opts.year, opts.month, {
     weekStart: opts.weekStart,
     keydates: opts.keydates,
     showHolidays: opts.showHolidays
   });
-  drawCalendarBlock(ctx, g.grid, data, opts, theme);
+  drawCalendarBlock(ctx, g.grid, data, opts, theme, Infinity, hits);
+  if (opts.showDateHandle) drawDateHandle(ctx, g.grid, theme);
   drawFooter(ctx, g.footer, opts, theme, theme.muted);
 }
 
-function drawBleed(ctx, paper, g, opts, theme) {
+function drawBleed(ctx, paper, g, opts, theme, hits = null) {
   drawPhoto(ctx, g.photo, opts, theme, 0);
 
   // 顶部压一层很轻的暗角，保证年份在浅色照片上也看得清
@@ -500,7 +691,6 @@ function drawBleed(ctx, paper, g, opts, theme) {
   ctx.fillStyle = topGrad;
   ctx.fillRect(0, 0, paper.w, paper.h * 0.2);
 
-  drawTopbar(ctx, { ...g.topbar, x: g.pad, y: g.pad }, opts, theme, true);
   drawPhotoOverlay(ctx, g.photo, opts, theme, 'top-right');
 
   // 引言卡
@@ -513,17 +703,17 @@ function drawBleed(ctx, paper, g, opts, theme) {
   ctx.fill();
   ctx.restore();
 
-  drawMonthTitle(ctx, g.month, opts, theme, theme.ink, theme.muted);
+  drawMonthTitle(ctx, g.month, opts, theme, theme.ink, theme.muted, hits);
   const data = buildMonth(opts.year, opts.month, {
     weekStart: opts.weekStart,
     keydates: opts.keydates,
     showHolidays: opts.showHolidays
   });
-  drawCalendarBlock(ctx, g.grid, data, opts, theme);
+  drawCalendarBlock(ctx, g.grid, data, opts, theme, Infinity, hits);
   drawFooter(ctx, g.footer, opts, theme, theme.muted);
 }
 
-function drawSplit(ctx, paper, g, opts, theme) {
+function drawSplit(ctx, paper, g, opts, theme, hits = null) {
   drawPhoto(ctx, g.photo, opts, theme, 0);
 
   const bottomGrad = ctx.createLinearGradient(0, paper.h * 0.82, 0, paper.h);
@@ -533,16 +723,32 @@ function drawSplit(ctx, paper, g, opts, theme) {
   ctx.fillRect(0, paper.h * 0.82, paper.w * 0.46, paper.h * 0.18);
   drawPhotoOverlay(ctx, g.photo, opts, theme, 'bottom-left');
 
-  drawTopbar(ctx, g.topbar, opts, theme);
-  drawMonthTitle(ctx, g.month, opts, theme, theme.ink, theme.muted);
+  drawMonthTitle(ctx, g.month, opts, theme, theme.ink, theme.muted, hits);
   const data = buildMonth(opts.year, opts.month, {
     weekStart: opts.weekStart,
     keydates: opts.keydates,
     showHolidays: opts.showHolidays
   });
   // 竖向纸张时右侧一列很窄，让日期格铺满整列高度，避免下半页空着
-  drawCalendarBlock(ctx, g.grid, data, opts, theme);
+  drawCalendarBlock(ctx, g.grid, data, opts, theme, Infinity, hits);
   drawFooter(ctx, g.footer, opts, theme, theme.muted);
+}
+
+function drawSelection(ctx, hits, selectedText, theme) {
+  if (!selectedText) return;
+  const selected = hits.filter((hit) => hit.type === selectedText);
+  if (!selected.length) return;
+  ctx.save();
+  ctx.strokeStyle = theme.accent;
+  ctx.fillStyle = 'rgba(165, 111, 85, 0.07)';
+  ctx.lineWidth = 0.38;
+  ctx.setLineDash([1.5, 1.0]);
+  for (const hit of selected) {
+    roundRect(ctx, hit.x, hit.y, hit.w, hit.h, 1.2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 export function renderMonth(canvas, opts) {
@@ -556,24 +762,21 @@ export function renderMonth(canvas, opts) {
   const ctx = canvas.getContext('2d');
   const theme = THEMES[opts.theme] || THEMES.paper;
   const scale = width / paper.w;
+  const hits = [];
 
   ctx.save();
   ctx.scale(scale, scale);
   drawPaper(ctx, paper, theme);
   const g = baseGeometry(paper, opts.layout, opts);
-  if (opts.layout === 'bleed') drawBleed(ctx, paper, g, opts, theme);
-  else if (opts.layout === 'split') drawSplit(ctx, paper, g, opts, theme);
-  else drawStack(ctx, paper, g, opts, theme);
+  if (opts.layout === 'bleed') drawBleed(ctx, paper, g, opts, theme, hits);
+  else if (opts.layout === 'split') drawSplit(ctx, paper, g, opts, theme, hits);
+  else drawStack(ctx, paper, g, opts, theme, hits);
 
-  // 纸边：一圈极细的内线，屏幕上看起来更像纸
-  if (opts.layout !== 'bleed') {
-    ctx.strokeStyle = theme.line;
-    ctx.lineWidth = 0.22;
-    const inset = g.pad * 0.42;
-    ctx.strokeRect(inset, inset, paper.w - inset * 2, paper.h - inset * 2);
-  }
+  // 只在屏幕预览里画选中框，导出 / 打印不会带上
+  if (opts.selectedText) drawSelection(ctx, hits, opts.selectedText, theme);
+
   ctx.restore();
-  return { width, height };
+  return { width, height, hits };
 }
 
 // 缩略图只画照片裁切，不画整页文字（12 个月刷新时要快）
