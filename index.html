@@ -12,255 +12,50 @@
   <meta property="og:type" content="website">
   <link rel="preload" href="assets/fonts/InstrumentSerif-Regular.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/InstrumentSerif-Italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/bounce-cards.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
-  <a class="skip-link" href="#editor">跳到编辑器</a>
+<body class="home-page">
+  <a class="skip-link" href="#showcase">跳到日历示例</a>
 
   <header class="site-nav">
-    <div class="nav-inner">
-      <a class="brand" href="#top" aria-label="日历 DIY 首页">
+    <div class="nav-inner home-nav-inner">
+      <a class="brand" href="index.html" aria-label="日历 DIY 首页">
         <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 64 64"><defs><filter id="roughNav" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G"/></filter></defs><circle cx="32" cy="32" r="30" fill="#7d8058"/><g filter="url(#roughNav)" fill="none" stroke="#f7f2e4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="17" y="21" width="30" height="27" rx="2.5"/><path d="M17 29.5h30"/><path d="M24 15.5v9.5M40 15.5v9.5"/><ellipse cx="24" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/><ellipse cx="40" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/></g></svg>
+       <svg viewBox="0 0 64 64"><defs><filter id="roughNav" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G"/></filter></defs><circle cx="32" cy="32" r="30" fill="#7d8058"/><g filter="url(#roughNav)" fill="none" stroke="#f7f2e4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="17" y="21" width="30" height="27" rx="2.5"/><path d="M17 29.5h30"/><path d="M24 15.5v9.5M40 15.5v9.5"/><ellipse cx="24" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/><ellipse cx="40" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/></g></svg>
         </span>
         <span class="brand-text">日历<em>DIY</em></span>
       </a>
-      <nav class="nav-links" aria-label="页面导航">
-        <a href="#editor">排版</a>
-        <a href="#sizes">纸张</a>
-        <a href="#export">打印</a>
-      </nav>
-      <button class="btn btn-ghost nav-export" id="navExport" type="button">导出</button>
     </div>
   </header>
 
-  <main id="top">
-    <section class="hero">
+  <main id="showcase" class="home-main">
+    <section class="hero home-hero" aria-labelledby="homeTitle">
       <div class="hero-inner">
         <div class="hero-copy">
-          <h1>把日子，<br>做成一本<em>日历</em>。</h1>
-          <svg class="hero-squiggle" viewBox="0 0 260 18" aria-hidden="true"><path d="M4 11c34-8 62 6 96-1s60-9 92-1 44 5 64-2" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>
+          <h1 id="homeTitle">制作属于自己的<span class="hero-highlight">新年日历<svg class="hero-squiggle" viewBox="0 0 260 18" aria-hidden="true"><path d="M4 11c34-8 62 6 96-1s60-9 92-1 44 5 64-2" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span>吧！</h1>
           <div class="hero-actions">
-            <a class="btn btn-accent" href="#editor">开始排版</a>
+            <a class="btn btn-accent btn-customize" href="editor.html">定制</a>
           </div>
         </div>
         <div class="hero-art">
-          <div class="hero-paper">
-            <canvas id="heroCanvas" width="900" height="1341" role="img" aria-label="日历示例"></canvas>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="editor" id="editor" aria-labelledby="editorTitle">
-      <div class="section-head editor-head">
-        <h2 id="editorTitle">排版</h2>
-        <svg class="head-squiggle" viewBox="0 0 160 14" aria-hidden="true"><path d="M4 9c26-6 48 4 76-1s48-6 76 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
-      </div>
-
-      <div class="workspace">
-        <aside class="panel" aria-label="日历设置">
-          <div class="tabs" role="tablist" aria-label="设置分类">
-            <button class="tab is-active" role="tab" aria-selected="true" data-tab="layout" type="button">版式</button>
-            <button class="tab" role="tab" aria-selected="false" data-tab="photos" type="button">照片</button>
-            <button class="tab" role="tab" aria-selected="false" data-tab="style" type="button">样式</button>
-            <button class="tab" role="tab" aria-selected="false" data-tab="calendar" type="button">日历</button>
-          </div>
-
-          <div class="panel-scroll">
-            <section class="panel-section is-active" data-panel="layout" role="tabpanel" aria-label="版式">
-              <div class="field">
-                <div class="field-label"><span>纸张尺寸</span></div>
-                <div class="size-list" id="sizeList">
-                  <button class="size-option" data-size="a4" type="button"><span class="size-dot"></span><span><strong>A4</strong><small>210 × 297 mm</small></span><em>2480 × 3508</em></button>
-                  <button class="size-option" data-size="a5" type="button"><span class="size-dot"></span><span><strong>A5</strong><small>148 × 210 mm</small></span><em>1748 × 2480</em></button>
-                  <button class="size-option" data-size="r7" type="button"><span class="size-dot"></span><span><strong>7 寸 <b>5R</b></strong><small>127 × 178 mm</small></span><em>1500 × 2102</em></button>
-                  <button class="size-option" data-size="r6" type="button"><span class="size-dot"></span><span><strong>6 寸 <b>4R</b></strong><small>102 × 152 mm</small></span><em>1205 × 1795</em></button>
-                </div>
-              </div>
-
-              <div class="field">
-                <div class="field-label"><span>纸张方向</span></div>
-                <div class="segmented" role="group" aria-label="纸张方向">
-                  <button class="seg is-active" data-orientation="portrait" type="button">竖版</button>
-                  <button class="seg" data-orientation="landscape" type="button">横版</button>
-                </div>
-              </div>
-
-              <div class="field">
-                <div class="field-label"><span>版式</span><small>按月独立</small></div>
-                <div class="layout-list" id="layoutList">
-                  <button class="layout-option" data-layout="stack" type="button">
-                    <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="6" y="7" width="36" height="25" rx="1.5" class="la-photo"/><g class="la-grid"><path d="M7 40h34M7 47h34M14 37v17M22 37v17M30 37v17M38 37v17"/></g></svg></span>
-                    <span><strong>上图下历</strong></span>
-                  </button>
-                  <button class="layout-option" data-layout="bleed" type="button">
-                    <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-photo"/><rect x="5" y="38" width="34" height="17" rx="1.5" class="la-card"/><g class="la-grid"><path d="M8 46h26M8 50h26M15 44v9M23 44v9M31 44v9"/></g></svg></span>
-                    <span><strong>满版出血</strong></span>
-                  </button>
-                  <button class="layout-option" data-layout="split" type="button">
-                    <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="1" y="1" width="22" height="58" class="la-photo"/><g class="la-grid"><path d="M27 30h17M27 37h17M27 44h17M31 27v20M36 27v20M41 27v20"/></g></svg></span>
-                    <span><strong>左图右历</strong></span>
-                  </button>
-                </div>
-              </div>
-            </section>
-
-            <section class="panel-section" data-panel="photos" role="tabpanel" aria-label="照片" hidden>
-              <div class="field">
-                <div class="field-label"><span>月份照片</span><small id="photoCount">0 / 12</small></div>
-                <div class="photo-grid" id="photoGrid"></div>
-              </div>
-              <div class="photo-actions">
-                <button class="btn btn-small btn-accent" id="addPhotos" type="button">添加照片</button>
-                <button class="btn btn-small btn-quiet" id="clearPhotos" type="button">全部清空</button>
-              </div>
-              <p class="hint">JPG / PNG / HEIC / 视频</p>
-              <div class="quality-card" id="qualityCard">
-                <span class="quality-bar"><i id="qualityBar"></i></span>
-                <p id="qualityNote">放一张照片，这里会显示打印质量。</p>
-              </div>
-            </section>
-
-            <section class="panel-section" data-panel="style" role="tabpanel" aria-label="样式" hidden>
-              <div class="field">
-                <div class="field-label"><span>文字类型</span><small>点画布上的文字，或在这里选</small></div>
-                <div class="text-type-list" role="group" aria-label="文字类型">
-                  <button class="text-type" data-text-type="header" type="button">年份 / 月份</button>
-                  <button class="text-type is-active" data-text-type="day" type="button">日期</button>
-                  <button class="text-type" data-text-type="week" type="button">星期</button>
-                  <button class="text-type" data-text-type="label" type="button">农历 / 节气 / 节日</button>
-                </div>
-              </div>
-              <div class="field">
-                <div class="field-label"><span>字体</span><small id="textTypeLabel">日期</small></div>
-                <div class="segmented seg-3" role="group" aria-label="当前类型的字体">
-                  <button class="seg is-active" data-font="lazy" type="button">慵懒</button>
-                  <button class="seg" data-font="sans" type="button">黑体</button>
-                  <button class="seg" data-font="serif" type="button">宋体</button>
-                </div>
-              </div>
-              <div class="field">
-                <div class="field-label"><span>字重</span></div>
-                <div class="segmented seg-3" role="group" aria-label="当前类型的字重">
-                  <button class="seg is-active" data-weight="300" type="button">细</button>
-                  <button class="seg" data-weight="400" type="button">常规</button>
-                  <button class="seg" data-weight="700" type="button">粗</button>
-                </div>
-              </div>
-              <div class="field">
-                <div class="field-label"><span>手写英文</span></div>
-                <div class="font-grid" role="group" aria-label="手写英文字体">
-                  <button class="font-chip" data-font="badscript" type="button" style="font-family:'CalBadScript',cursive">Bad Script</button>
-                  <button class="font-chip" data-font="caveat" type="button" style="font-family:'CalCaveat',cursive">Caveat</button>
-                  <button class="font-chip" data-font="comingsoon" type="button" style="font-family:'CalComingSoon',cursive">Coming Soon</button>
-                  <button class="font-chip" data-font="daniel" type="button" style="font-family:'CalDaniel',cursive">Daniel</button>
-                  <button class="font-chip" data-font="gochi" type="button" style="font-family:'CalGochiHand',cursive">Gochi Hand</button>
-                  <button class="font-chip" data-font="kalam" type="button" style="font-family:'CalKalam',cursive">Kalam</button>
-                  <button class="font-chip" data-font="patrick" type="button" style="font-family:'CalPatrickHand',cursive">Patrick Hand</button>
-                  <button class="font-chip" data-font="reenie" type="button" style="font-family:'CalReenieBeanie',cursive">Reenie Beanie</button>
-                  <button class="font-chip" data-font="schoolbell" type="button" style="font-family:'CalSchoolbell',cursive">Schoolbell</button>
-                  <button class="font-chip" data-font="walter" type="button" style="font-family:'CalWalterTurncoat',cursive">Walter Turncoat</button>
-                </div>
-              </div>
-            </section>
-
-            <section class="panel-section" data-panel="calendar" role="tabpanel" aria-label="日历" hidden>
-              <div class="field">
-                <div class="field-label"><span>年份</span></div>
-                <div class="year-stepper">
-                  <button class="icon-btn" id="yearPrev" type="button" aria-label="上一年">‹</button>
-                  <strong id="yearLabel">2027</strong>
-                  <button class="icon-btn" id="yearNext" type="button" aria-label="下一年">›</button>
-                </div>
-              </div>
-
-              <div class="field">
-                <div class="field-label"><span>每周从</span></div>
-                <div class="segmented" role="group" aria-label="每周起始日">
-                  <button class="seg is-active" data-weekstart="1" type="button">周一开始</button>
-                  <button class="seg" data-weekstart="0" type="button">周日开始</button>
-                </div>
-              </div>
-
-              <div class="field toggle-field">
-                <label class="toggle-row"><span><strong>农历</strong></span><input type="checkbox" data-opt="showLunar" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>节气</strong></span><input type="checkbox" data-opt="showSolarTerm" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>节日</strong></span><input type="checkbox" data-opt="showHolidays" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>周末着色</strong></span><input type="checkbox" data-opt="colorWeekend" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>顶部标题</strong></span><input type="checkbox" data-opt="showTopTitle" checked><i class="switch" aria-hidden="true"></i></label>
-              </div>
-
-              <hr class="rule">
-
-              <div class="field">
-                <div class="field-label"><span>关键日期</span><small id="kdCount">0 个</small></div>
-                <div class="kd-add">
-                  <input class="text-input" id="kdText" type="text" placeholder="三月八号，妈妈生日" autocomplete="off" aria-label="用一句话添加关键日期">
-                  <button class="icon-btn mic-btn" id="micBtn" type="button" aria-label="用语音添加日期" title="用语音添加日期">
-                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Z"/><path d="M5.8 11.2a6.2 6.2 0 0 0 12.4 0M12 17.4V21M9.4 21h5.2"/></svg>
-                  </button>
-                  <button class="btn btn-small btn-accent" id="kdAdd" type="button">添加</button>
-                </div>
-                <p class="hint" id="voiceHint" hidden></p>
-                <button class="text-btn" id="kdManual" type="button">+ 手动填写</button>
-                <div class="kd-list" id="kdList"></div>
-              </div>
-            </section>
-          </div>
-        </aside>
-
-        <div class="stage-col">
-          <div class="stage-bar">
-            <div class="month-nav">
-              <button class="icon-btn" id="prevMonth" type="button" aria-label="上一个月">‹</button>
-              <div class="stage-title"><strong id="stageMonth">一月</strong><span id="stageYear">2027</span></div>
-              <button class="icon-btn" id="nextMonth" type="button" aria-label="下一个月">›</button>
+          <div class="bounce-cards hero-bounce" id="heroCards">
+            <div class="bounce-cards__card hero-card">
+              <canvas data-hero-month="3" data-hero-sample="2" width="900" height="1341" aria-hidden="true"></canvas>
             </div>
-            <div class="stage-meta"><span id="pageIndicator">01 / 12</span><span class="stage-size" id="stageSize">A4 竖版</span></div>
-          </div>
-
-          <div class="stage" id="stage">
-            <div class="paper-wrap" id="paperWrap">
-              <canvas id="preview" width="1200" height="1697" role="img" aria-label="日历预览：一月"></canvas>
+            <div class="bounce-cards__card hero-card">
+              <canvas data-hero-month="9" data-hero-sample="8" width="900" height="1341" aria-hidden="true"></canvas>
             </div>
-            <div class="drop-hint" id="dropHint" aria-hidden="true"><span>松开，放进这个月</span></div>
+            <div class="bounce-cards__card hero-card">
+              <canvas data-hero-month="5" data-hero-sample="4" width="900" height="1341" role="img" aria-label="日历示例"></canvas>
+            </div>
+            <div class="bounce-cards__card hero-card">
+              <canvas data-hero-month="7" data-hero-sample="6" width="900" height="1341" aria-hidden="true"></canvas>
+            </div>
+            <div class="bounce-cards__card hero-card">
+              <canvas data-hero-month="11" data-hero-sample="10" width="900" height="1341" aria-hidden="true"></canvas>
+            </div>
           </div>
-
-          <div class="stage-foot">
-            <label class="zoom-control" for="zoomRange">
-              <span>照片缩放</span>
-              <input type="range" id="zoomRange" min="100" max="400" value="100" step="1">
-              <output id="zoomValue">100%</output>
-              <button class="text-btn" id="zoomReset" type="button">复位</button>
-            </label>
-            <span class="stage-hint" id="cropHint">拖动照片调整可视区域</span>
-          </div>
-
-          <div class="thumbs" id="thumbs" aria-label="十二个月"></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="sizes-section" id="sizes" aria-labelledby="sizesTitle">
-      <div class="section-head">
-        <h2 id="sizesTitle">纸张尺寸</h2>
-        <svg class="head-squiggle" viewBox="0 0 160 14" aria-hidden="true"><path d="M4 9c26-6 48 4 76-1s48-6 76 0" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>
-      </div>
-      <div class="size-cards">
-        <button class="size-card" data-size="a4" type="button"><span class="paper-mini p-a4"><span>A4</span></span><strong>A4</strong><span>210 × 297 mm</span><em>2480 × 3508 px</em></button>
-        <button class="size-card" data-size="a5" type="button"><span class="paper-mini p-a5"><span>A5</span></span><strong>A5</strong><span>148 × 210 mm</span><em>1748 × 2480 px</em></button>
-        <button class="size-card" data-size="r7" type="button"><span class="paper-mini p-r7"><span>5R</span></span><strong>7 寸</strong><span>127 × 178 mm</span><em>1500 × 2102 px</em></button>
-        <button class="size-card" data-size="r6" type="button"><span class="paper-mini p-r6"><span>4R</span></span><strong>6 寸</strong><span>102 × 152 mm</span><em>1205 × 1795 px</em></button>
-      </div>
-    </section>
-
-    <section class="export-section" id="export" aria-labelledby="exportTitle">
-      <div class="export-inner">
-        <h2 id="exportTitle">打印，<br>或者存成文件。</h2>
-        <div class="export-actions">
-          <button class="btn btn-light" id="btnPrint" type="button">打印 / 存成 PDF</button>
-          <button class="btn btn-outline-light" id="btnPng" type="button">导出当前月 PNG</button>
         </div>
       </div>
     </section>
@@ -282,110 +77,7 @@
     </div>
   </footer>
 
-  <!-- 照片输入：单月替换和多选添加共用 -->
-  <input type="file" id="fileInput" accept="image/*,video/*,.heic,.heif" multiple hidden>
-  <input type="hidden" id="titleText" value="">
-  <input type="hidden" id="footerText" value="">
-
-  <!-- 语音 / 手动添加关键日期 -->
-  <dialog class="dialog" id="dateDialog" aria-labelledby="dateDialogTitle">
-    <div class="dialog-head">
-      <div>
-        <p class="eyebrow">关键日期</p>
-        <h3 id="dateDialogTitle">添加一个日子</h3>
-      </div>
-      <button class="icon-btn" id="dateDialogClose" type="button" aria-label="关闭">×</button>
-    </div>
-
-    <div class="voice-block">
-      <div class="voice-row">
-        <button class="btn btn-small btn-accent" id="voiceToggle" type="button">开始说话</button>
-        <span class="voice-status" id="voiceStatus" role="status" aria-live="polite">点一下，然后说日期</span>
-      </div>
-      <textarea id="voiceText" class="text-input voice-text" rows="2" placeholder="例如：三月八号，妈妈生日" aria-label="口述原文，也可以直接改字"></textarea>
-      <div class="voice-actions">
-        <button class="text-btn" id="voiceParse" type="button">重新解析这句话</button>
-        <span class="voice-error" id="voiceError" role="alert"></span>
-      </div>
-    </div>
-
-    <div class="parsed-summary" id="parsedSummary">解析后会在这里显示确认信息。</div>
-
-    <div class="form-grid">
-      <label class="form-field form-wide"><span>标题</span><input id="fTitle" class="text-input" type="text" maxlength="40" placeholder="妈妈生日"></label>
-      <label class="form-field"><span>类型</span>
-        <select id="fKind" class="text-input">
-          <option value="birthday">生日</option>
-          <option value="anniversary">纪念日</option>
-          <option value="festival">节日</option>
-          <option value="other">其他</option>
-        </select>
-      </label>
-      <label class="form-field"><span>时间（可选）</span><input id="fTime" class="text-input" type="time"></label>
-      <label class="form-field"><span>月</span><input id="fMonth" class="text-input" type="number" min="1" max="12" inputmode="numeric"></label>
-      <label class="form-field"><span>日</span><input id="fDay" class="text-input" type="number" min="1" max="31" inputmode="numeric"></label>
-      <label class="form-field"><span>年份（留空＝每年）</span><input id="fYear" class="text-input" type="number" min="1900" max="2200" inputmode="numeric" placeholder="重复日期不用填"></label>
-      <label class="form-field check-field"><span>日期类型</span>
-        <span class="check-line"><input id="fLunar" type="checkbox"> <label for="fLunar">农历</label> <input id="fLeap" type="checkbox"> <label for="fLeap">闰月</label></span>
-      </label>
-      <label class="form-field check-field form-wide"><span>重复</span>
-        <span class="check-line"><input id="fRepeat" type="checkbox"> <label for="fRepeat">每年重复</label></span>
-      </label>
-    </div>
-    <p class="dialog-error" id="dateError" role="alert"></p>
-    <div class="dialog-actions">
-      <button class="btn btn-quiet" id="dateCancel" type="button">取消</button>
-      <button class="btn btn-accent" id="dateSave" type="button">保存这个日子</button>
-    </div>
-  </dialog>
-
-
-  <!-- 视频抽帧 -->
-  <dialog class="dialog video-dialog" id="videoDialog" aria-labelledby="videoDialogTitle">
-    <div class="dialog-head">
-      <div>
-        <p class="eyebrow">视频</p>
-        <h3 id="videoDialogTitle">选一帧</h3>
-      </div>
-      <button class="icon-btn" id="videoDialogClose" type="button" aria-label="关闭">×</button>
-    </div>
-    <div class="video-stage"><video id="videoPreview" playsinline muted preload="metadata"></video></div>
-    <div class="video-controls">
-      <input id="videoRange" type="range" min="0" max="0" step="0.05" value="0" aria-label="选择视频时间">
-      <span class="video-time" id="videoTime">0.00s</span>
-    </div>
-    <div class="dialog-actions">
-      <button class="btn btn-quiet" id="videoCancel" type="button">取消</button>
-      <button class="btn btn-accent" id="videoConfirm" type="button">使用这一帧</button>
-    </div>
-  </dialog>
-
-  <!-- 导出前的隐私提示 -->
-  <dialog class="dialog dialog-small" id="exportDialog" aria-labelledby="exportDialogTitle">
-    <div class="dialog-head">
-      <div>
-        <p class="eyebrow">导出</p>
-        <h3 id="exportDialogTitle">打印 12 页</h3>
-      </div>
-      <button class="icon-btn" id="exportDialogClose" type="button" aria-label="关闭">×</button>
-    </div>
-    <p class="dialog-copy" id="exportDialogCopy">照片只在你的浏览器里，不会上服务器。</p>
-    <ul class="dialog-list" id="exportDialogList"></ul>
-    <div class="dialog-actions">
-      <button class="btn btn-quiet" id="exportCancel" type="button">取消</button>
-      <button class="btn btn-accent" id="exportConfirm" type="button">打开打印</button>
-    </div>
-  </dialog>
-
-  <div class="toast" id="toast" role="status" aria-live="polite">
-    <span id="toastText"></span>
-    <button id="toastAction" class="toast-action" type="button" hidden></button>
-  </div>
-
-  <div id="print-root" aria-hidden="true"></div>
-
-  <script src="assets/vendor/heic-to.js"></script>
   <script src="assets/vendor/lunar.js"></script>
-  <script type="module" src="js/main.js"></script>
+  <script type="module" src="js/home.js"></script>
 </body>
 </html>

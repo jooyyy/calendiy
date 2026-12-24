@@ -1,0 +1,38 @@
+/* BounceCards：静态站点版本（照 React Bits 组件的交互与物理参数实现） */
+.bounce-cards {
+  position: relative;
+  touch-action: pan-y;
+  -webkit-tap-highlight-color: transparent;
+}
+.bounce-cards__card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--bounce-cards-size, 200px);
+  aspect-ratio: var(--bounce-cards-ratio, 1);
+  overflow: hidden;
+  border: var(--bounce-cards-border, 5px) solid var(--bounce-cards-border-color, #ffffff);
+  border-radius: var(--bounce-cards-radius, 25px);
+  background: var(--bounce-cards-border-color, #ffffff);
+  box-shadow: var(--bounce-cards-shadow, 0 1px 2px rgba(0, 0, 0, .12), 0 10px 28px -6px rgba(0, 0, 0, .32));
+  transform: translate(-50%, -50%) scale(0);
+  transition: box-shadow .3s ease;
+  will-change: transform;
+}
+.bounce-cards__card[data-active] {
+  box-shadow: var(--bounce-cards-shadow-active, 0 2px 4px rgba(0, 0, 0, .14), 0 22px 44px -10px rgba(0, 0, 0, .42));
+}
+.bounce-cards__card--clickable { cursor: pointer; }
+.bounce-cards__card--clickable:focus-visible {
+  outline: 2px solid var(--bounce-cards-border-color, #ffffff);
+  outline-offset: 3px;
+}
+.bounce-cards__card img,
+.bounce-cards__card canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+  user-select: none;
+}

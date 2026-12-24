@@ -17,6 +17,7 @@ import {
 } from './store.js';
 import { VoiceInput, isSpeechSupported, speechErrorMessage } from './voice.js';
 import { preparePrint, clearPrintPages, downloadCanvasPNG, pngFilename } from './export.js';
+import { loadCredits } from './credits.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -536,6 +537,7 @@ function renderPreview() {
   syncStageBar();
   updateQuality();
   updateZoomUI();
+  scheduleThumbsRender();
 }
 
 
@@ -561,32 +563,35 @@ function loadTextFonts() {
 }
 
 function renderHero() {
-  const canvas = $('#heroCanvas');
-  if (!canvas) return;
   const now = new Date();
-  renderMonth(canvas, {
-    width: 760,
-    paperMm: { w: 102, h: 152 },
-    layout: 'stack',
-    theme: 'paper',
-    textStyles: state.textStyles,
-    year: state.year,
-    month: 5,
-    weekStart: 1,
-    keydates: [],
-    showLunar: true,
-    showSolarTerm: true,
-    showHolidays: true,
-    colorWeekend: true,
-    showMonthEnglish: true,
-    showTopTitle: true,
-    showFooter: true,
-    titleText: '',
-    footerText: '',
-    photo: { image: samples[4], isSample: true },
-    crop: state.crops[5] || defaultCrop(),
-    markToday: state.year === now.getFullYear() && 5 === now.getMonth() + 1
-  });
+  for (const canvas of $$('#heroCards canvas[data-hero-month]')) {
+    const month = Number(canvas.dataset.heroMonth) || 5;
+    const sampleIndex = Number(canvas.dataset.heroSample);
+    const image = samples[sampleIndex] || null;
+    renderMonth(canvas, {
+      width: 760,
+      paperMm: { w: 102, h: 152 },
+      layout: 'stack',
+      theme: 'paper',
+      textStyles: state.textStyles,
+      year: state.year,
+      month,
+      weekStart: 1,
+      keydates: [],
+      showLunar: true,
+      showSolarTerm: true,
+      showHolidays: true,
+      colorWeekend: true,
+      showMonthEnglish: true,
+      showTopTitle: true,
+      showFooter: true,
+      titleText: '',
+      footerText: '',
+      photo: image ? { image, isSample: true } : null,
+      crop: state.crops[month] || defaultCrop(),
+      markToday: state.year === now.getFullYear() && month === now.getMonth() + 1
+    });
+  }
 }
 
 function syncStageBar() {
@@ -636,8 +641,8 @@ function buildPhotoUI() {
     btn.className = 'thumb';
     btn.type = 'button';
     btn.dataset.month = String(m);
-    btn.setAttribute('aria-label', `查看 ${m} 月`);
-    btn.innerHTML = `<canvas width="160" height="120" aria-hidden="true"></canvas><span>${m}</span><i class="thumb-dot" hidden></i>`;
+    btn.setAttribute('aria-label', `切换到 ${m} 月`);
+    btn.innerHTML = `<span class="thumb-paper"><canvas width="190" height="283" aria-hidden="true"></canvas></span><span class="thumb-meta"><strong>${MONTH_ZH[m - 1]}</strong><small>${pad2(m)}</small></span><i class="thumb-dot" hidden></i>`;
     thumbs.appendChild(btn);
   }
 }
@@ -652,24 +657,71 @@ function renderPhotoUI() {
     const isOwn = Boolean(photos[m]);
     slot.classList.toggle('is-active', m === state.month);
     slot.classList.toggle('has-photo', isOwn);
+    slot.classList.toggle('is-draggable', isOwn);
+    slot.draggable = isOwn;
     $('.slot-tag', slot).textContent = isOwn ? '我的照片' : '样张';
     $('.slot-plus', slot).hidden = isOwn;
     const del = $('.slot-del', slot);
     del.hidden = !isOwn;
-    slot.setAttribute('aria-label', `${m} 月，${isOwn ? photos[m].name : '样张'}${m === state.month ? '，当前选中' : ''}`);
+    slot.setAttribute('aria-label', `${m} 月，${isOwn ? photos[m].name + '，可拖拽换月份' : '样张'}${m === state.month ? '，当前选中' : ''}`);
 
     const thumb = $(`.thumb[data-month="${m}"]`);
     if (thumb) {
-      renderPhotoThumb($('canvas', thumb), { photo, crop: cropFor(m), width: 160, height: 120 });
       thumb.classList.toggle('is-active', m === state.month);
+      thumb.draggable = Boolean(photos[m]);
+      thumb.dataset.dragMonth = photos[m] ? String(m) : '';
+      thumb.setAttribute('aria-label', `切换到 ${m} 月${photos[m] ? '，可拖拽换月份' : ''}${m === state.month ? '，当前页' : ''}`);
       const hasKd = state.keydates.some((kd) => {
         const solar = resolveKeydate(kd, state.year);
         return solar && solar.m === m;
       });
       $('.thumb-dot', thumb).hidden = !hasKd;
+      if (m === state.month && lastThumbMonth !== m) {
+        lastThumbMonth = m;
+        requestAnimationFrame(() => scrollThumbIntoView(thumb));
+      }
     }
   }
   $('#photoCount').textContent = `${Object.keys(photos).length} / 12`;
+  scheduleThumbsRender();
+}
+
+// 右侧「日历页」缩略图：用真正的整页渲染，月份切换与主画布一致。
+let thumbTimer = 0;
+let lastThumbMonth = 0;
+function scheduleThumbsRender() {
+  if (thumbTimer) clearTimeout(thumbTimer);
+  thumbTimer = setTimeout(() => {
+    thumbTimer = 0;
+    renderThumbs();
+  }, 140);
+}
+
+function renderThumbs() {
+  const rail = $('#thumbs');
+  if (!rail) return;
+  const paper = paperMm();
+  rail.style.setProperty('--thumb-ratio', `${paper.w} / ${paper.h}`);
+  for (let m = 1; m <= 12; m++) {
+    const thumb = $(`.thumb[data-month="${m}"]`, rail);
+    const canvas = thumb && $('canvas', thumb);
+    if (!canvas) continue;
+    renderMonth(canvas, { ...renderOptions(m, 190), selectedText: null });
+  }
+}
+
+function scrollThumbIntoView(thumb) {
+  const rail = $('#thumbs');
+  if (!rail || !thumb) return;
+  const box = rail.getBoundingClientRect();
+  const item = thumb.getBoundingClientRect();
+  if (rail.scrollWidth > rail.clientWidth + 4) {
+    if (item.left < box.left) rail.scrollBy({ left: item.left - box.left - 12, behavior: 'smooth' });
+    else if (item.right > box.right) rail.scrollBy({ left: item.right - box.right + 12, behavior: 'smooth' });
+  } else {
+    if (item.top < box.top) rail.scrollBy({ top: item.top - box.top - 12, behavior: 'smooth' });
+    else if (item.bottom > box.bottom) rail.scrollBy({ top: item.bottom - box.bottom + 12, behavior: 'smooth' });
+  }
 }
 
 let photoFrame = 0;
@@ -958,6 +1010,7 @@ function pickVideoFrame(file) {
     $('#videoConfirm').disabled = false;
     time.textContent = '0.00s';
     dialog.showModal();
+    syncModalLock();
   });
 }
 
@@ -1116,6 +1169,79 @@ async function deletePhoto(month) {
   renderPhotoUI();
   renderPreviewSoon();
   showToast(`已把 ${month} 月换回样张`);
+}
+
+async function movePhotoToMonth(fromMonth, toMonth) {
+  const from = Math.min(12, Math.max(1, Number(fromMonth) || 0));
+  const to = Math.min(12, Math.max(1, Number(toMonth) || 0));
+  if (!from || !to || from === to || !photos[from]) return false;
+
+  const before = captureSnapshot();
+  const moving = photos[from];
+  const existing = photos[to];
+  const metaOf = (month, photo) => (
+    state.photoMeta[month]
+      ? { ...state.photoMeta[month] }
+      : { name: photo.name || '照片', w: photo.image.naturalWidth, h: photo.image.naturalHeight }
+  );
+  const movingMeta = metaOf(from, moving);
+  const movingCrop = state.crops[from] ? { ...state.crops[from] } : defaultCrop();
+  const movingFrame = state.photoFrames[from] ? { ...state.photoFrames[from] } : null;
+
+  if (existing) {
+    const existingMeta = metaOf(to, existing);
+    const existingCrop = state.crops[to] ? { ...state.crops[to] } : defaultCrop();
+    const existingFrame = state.photoFrames[to] ? { ...state.photoFrames[to] } : null;
+
+    photos[to] = moving;
+    photos[from] = existing;
+    state.photoMeta[to] = movingMeta;
+    state.photoMeta[from] = existingMeta;
+    state.crops[to] = movingCrop;
+    state.crops[from] = existingCrop;
+    if (movingFrame) state.photoFrames[to] = movingFrame;
+    else delete state.photoFrames[to];
+    if (existingFrame) state.photoFrames[from] = existingFrame;
+    else delete state.photoFrames[from];
+
+    try {
+      await putPhoto(to, moving.blob, movingMeta);
+      await putPhoto(from, existing.blob, existingMeta);
+    } catch (err) {
+      console.warn(err);
+      showToast('照片换月份没能保存，刷新后可能恢复。');
+    }
+  } else {
+    photos[to] = moving;
+    delete photos[from];
+    state.photoMeta[to] = movingMeta;
+    delete state.photoMeta[from];
+    state.crops[to] = movingCrop;
+    delete state.crops[from];
+    if (movingFrame) state.photoFrames[to] = movingFrame;
+    else delete state.photoFrames[to];
+    delete state.photoFrames[from];
+    delete state.dateFrames[from];
+
+    try {
+      await putPhoto(to, moving.blob, movingMeta);
+      await removePhoto(from);
+    } catch (err) {
+      console.warn(err);
+      showToast('照片换月份没能保存，刷新后可能恢复。');
+    }
+  }
+
+  state.month = to;
+  photoSelected = false;
+  dateSelected = false;
+  commitUndo(before);
+  persist();
+  syncControls();
+  renderPhotoUI();
+  renderPreviewSoon();
+  showToast(existing ? `已交换 ${from} 月与 ${to} 月的照片` : `照片已移到 ${to} 月`);
+  return true;
 }
 
 async function clearAllPhotos() {
@@ -1663,6 +1789,7 @@ function openDateDialog({ text = '', prefill = null, autoStart = false } = {}) {
   $('#fRepeat').checked = Boolean(base.repeatYearly);
   $('#fTime').value = base.time || '';
   dateDialog.showModal();
+  syncModalLock();
   updateSummary();
 
   if (text) {
@@ -1880,42 +2007,255 @@ function setupVoice() {
 // ---------- 对话框：导出 ----------
 
 let exportMode = 'print';
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text != null) node.textContent = text;
+  return node;
+}
+
+function richNode(tag, className, parts) {
+  const node = el(tag, className);
+  for (const part of parts) {
+    if (typeof part === 'string') {
+      node.appendChild(document.createTextNode(part));
+    } else if (part instanceof Node) {
+      node.appendChild(part);
+    } else if (part) {
+      node.appendChild(el('span', part.className || 'reminder-em', part.text));
+    }
+  }
+  return node;
+}
+
+function reminderCard({ index, key, tone = '', label, badge = '', value, valueClass = '', sub = '', body = null, onConfirmChange = null }) {
+  const card = el('article', `reminder-card${tone ? ` is-${tone}` : ''}`);
+  card.dataset.reminder = key;
+  card.style.setProperty('--i', String(index));
+  card.tabIndex = 0;
+  card.setAttribute('role', 'group');
+
+  const head = el('div', 'reminder-summary');
+  const num = el('span', 'reminder-index', String(index + 1).padStart(2, '0'));
+  const main = el('span', 'reminder-main');
+  const labelRow = el('span', 'reminder-label');
+  labelRow.appendChild(document.createTextNode(label));
+  if (badge) labelRow.appendChild(el('span', 'reminder-badge', badge));
+  const valueEl = el('strong', `reminder-value${valueClass ? ` ${valueClass}` : ''}`, value);
+  main.append(labelRow, valueEl);
+  if (sub) main.appendChild(el('span', 'reminder-sub', sub));
+  head.append(num, main);
+  card.appendChild(head);
+  const stamp = el('span', 'reminder-stamp', '✓ 已确认');
+  stamp.setAttribute('aria-hidden', 'true');
+  card.appendChild(stamp);
+
+  if (body) {
+    const bodyWrap = el('div', 'reminder-body');
+    const bodyContent = el('div', 'reminder-body-content');
+    body(bodyContent);
+    if (bodyContent.childNodes.length) {
+      bodyWrap.appendChild(bodyContent);
+      card.appendChild(bodyWrap);
+    }
+  }
+
+  const syncAria = () => {
+    const confirmed = card.classList.contains('is-confirmed');
+    card.setAttribute('aria-label', `${label}，${confirmed ? '已确认' : '未确认'}，按回车或空格切换`);
+  };
+  const toggle = () => {
+    const next = !card.classList.contains('is-confirmed');
+    card.classList.toggle('is-confirmed', next);
+    syncAria();
+    if (onConfirmChange) onConfirmChange(key, next);
+  };
+  syncAria();
+  card.addEventListener('click', toggle);
+  card.addEventListener('keydown', (e) => {
+    if (e.target !== card) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      toggle();
+    }
+  });
+
+  return card;
+}
+
+function printOptionRow(label, value, caution) {
+  const row = el('div', 'reminder-option');
+  row.appendChild(el('strong', 'reminder-option-name', label));
+  const text = el('span', 'reminder-option-text');
+  text.appendChild(el('span', 'reminder-option-value', value));
+  if (caution) text.appendChild(el('em', 'reminder-option-caution', caution));
+  row.appendChild(text);
+  return row;
+}
+
 function openExportDialog(mode) {
   exportMode = mode;
   const paper = paperMm();
   const preset = SIZES[state.size];
+  const orientationText = state.orientation === 'landscape' ? '横版' : '竖版';
+  const eyebrow = $('#exportDialogEyebrow');
   const title = $('#exportDialogTitle');
-  const copy = $('#exportDialogCopy');
   const list = $('#exportDialogList');
   const confirm = $('#exportConfirm');
+  const hint = $('#exportConfirmHint');
   const [pxW, pxH] = state.orientation === 'landscape' ? [preset.px[1], preset.px[0]] : preset.px;
+  const dialog = $('#exportDialog');
+
+  const resolved = state.keydates
+    .map((kd) => ({ kd, solar: describeResolved(kd, state.year) }))
+    .filter((item) => item.solar && item.solar.y === state.year)
+    .sort((a, b) => a.solar.m - b.solar.m || a.solar.d - b.solar.d || (a.kd.title || '').localeCompare(b.kd.title || ''));
+  const confirmedKeys = new Set();
+  const refreshConfirm = () => {
+    const remaining = 4 - confirmedKeys.size;
+    hint.textContent = remaining ? `还需确认 ${remaining} 项` : '全部确认，可以继续';
+    hint.classList.toggle('is-ready', remaining === 0);
+    confirm.disabled = remaining > 0;
+  };
+  const addCard = (options) => {
+    list.appendChild(reminderCard({
+      ...options,
+      onConfirmChange(key, on) {
+        if (on) confirmedKeys.add(key);
+        else confirmedKeys.delete(key);
+        refreshConfirm();
+      }
+    }));
+  };
+
+  eyebrow.textContent = mode === 'print' ? '打印前' : '导出前';
+  title.textContent = '先确认这 4 件事';
+  list.innerHTML = '';
+  confirm.disabled = true;
+  refreshConfirm();
+
+  addCard({
+    index: 0,
+    key: 'year',
+    label: '日历年份',
+    value: String(state.year),
+    valueClass: 'is-year',
+    sub: `12 个月都按 ${state.year} 年排`
+  });
+
+  addCard({
+    index: 1,
+    key: 'dates',
+    label: '额外添加的特殊日期',
+    value: `${resolved.length} 个`,
+    valueClass: 'is-count',
+    sub: resolved.length ? '点日期跳转' : '暂无',
+    body(content) {
+      if (!resolved.length) return;
+      const rows = el('div', 'reminder-dates');
+      resolved.forEach(({ kd, solar }, order) => {
+        const row = el('button', 'reminder-date-row');
+        row.type = 'button';
+        row.style.setProperty('--j', String(order));
+        row.setAttribute('aria-label', `${kd.title}，${solar.m} 月 ${solar.d} 日，跳到 ${solar.m} 月查看`);
+        const dot = el('span', `kd-dot ${kd.kind || ''}`);
+        const main = el('span', 'reminder-date-main');
+        main.appendChild(el('strong', '', kd.title || '特殊日期'));
+        main.appendChild(el('span', 'reminder-date-when', `${solar.m} 月 ${solar.d} 日 · ${solar.weekdayText}`));
+        const jump = el('span', 'reminder-jump', `${solar.m} 月 →`);
+        row.append(dot, main, jump);
+        row.addEventListener('click', (e) => {
+          e.stopPropagation();
+          dialog.close();
+          selectMonth(solar.m);
+          showToast(`已跳到 ${solar.m} 月查看「${kd.title || '特殊日期'}」`);
+        });
+        rows.appendChild(row);
+      });
+      content.appendChild(rows);
+    }
+  });
+
+  addCard({
+    index: 2,
+    key: 'paper',
+    label: '纸张尺寸',
+    value: `${paper.w} × ${paper.h} mm`,
+    valueClass: 'is-paper',
+    sub: `${preset.label} · ${orientationText} · 12 页同尺寸`
+  });
 
   if (mode === 'print') {
-    title.textContent = '打印 12 页';
-    copy.textContent = '照片只在你的浏览器里，不会上服务器。接下来打开的是系统打印对话框。';
-    list.innerHTML = '';
-    [`纸张：${preset.label} ${paper.w} × ${paper.h} mm（${state.orientation === 'landscape' ? '横版' : '竖版'}）`,
-      '每页一个月，共 12 页，纸边为 0。',
-      '在打印对话框里选「另存为 PDF」，就是一份 PDF 日历。'].forEach((item) => {
-      const li = document.createElement('li');
-      li.textContent = item;
-      list.appendChild(li);
+    addCard({
+      index: 3,
+      key: 'print',
+      tone: 'warning',
+      label: '打印设置',
+      badge: '重点',
+      value: '照片纸 + 彩色',
+      valueClass: 'is-warning',
+      body(content) {
+        content.appendChild(richNode('p', 'reminder-alert', [
+          '纸张类型选',
+          { text: '「照片纸」', className: 'reminder-em is-hot' },
+          ' · 颜色选',
+          { text: '「彩色」', className: 'reminder-em is-hot' },
+          ' · 选错可能只出',
+          { text: '黑色油墨', className: 'reminder-ink' }
+        ]));
+        const groups = [
+          {
+            title: '系统打印对话框',
+            items: [
+              ['纸张大小', `${preset.label} · ${paper.w} × ${paper.h} mm（${orientationText}）`, '别选 A4 / Letter 或错方向'],
+              ['页数', '1–12 页 · 单面 · 每张 1 页', '别只打当前页'],
+              ['缩放', '100% / 实际大小', '关闭「适合页面」'],
+              ['边距 / 页眉页脚', '无 / 关闭', '避免多出白边、日期和网址'],
+              ['背景图形', '开启', '照片与底色才完整']
+            ]
+          },
+          {
+            title: '打印机驱动 / 纸张设置',
+            items: [
+              ['纸张类型', '照片纸 / 高光相纸', '别选普通纸'],
+              ['颜色', '彩色', '别选黑白、灰度或仅黑色墨水'],
+              ['打印质量', '照片 / 最佳', '别选草稿或省墨'],
+              ['无边距 / 纸盒', '按需开启 · 相纸 / 后进纸', '与打印机实际装纸位置一致']
+            ]
+          }
+        ];
+        for (const group of groups) {
+          content.appendChild(el('div', 'reminder-group', group.title));
+          const rows = el('div', 'reminder-option-list');
+          for (const [label, value, caution] of group.items) {
+            rows.appendChild(printOptionRow(label, value, caution));
+          }
+          content.appendChild(rows);
+        }
+      }
     });
     confirm.textContent = '打开打印';
   } else {
-    title.textContent = '导出当前月 PNG';
-    copy.textContent = '照片只在你的浏览器里，不会上服务器。PNG 会在本机按 300dpi 画出真实像素。';
-    list.innerHTML = '';
-    [`${MONTH_ZH[state.month - 1]} · ${preset.label} ${paper.w} × ${paper.h} mm`,
-      `输出像素：${pxW} × ${pxH}（300dpi）`,
-      '适合发给打印店，或留作电子版。'].forEach((item) => {
-      const li = document.createElement('li');
-      li.textContent = item;
-      list.appendChild(li);
+    addCard({
+      index: 3,
+      key: 'output',
+      label: '导出文件',
+      value: `${pxW} × ${pxH} px`,
+      valueClass: 'is-paper',
+      sub: `${MONTH_ZH[state.month - 1]} · ${preset.label} · 300dpi`
     });
     confirm.textContent = '导出 PNG';
   }
-  $('#exportDialog').showModal();
+
+  dialog.showModal();
+  dialog.focus();
+  dialog.scrollTop = 0;
+  syncModalLock();
+}
+
+function syncModalLock() {
+  document.documentElement.classList.toggle('modal-open', !!$('dialog[open]'));
 }
 
 async function doPrint() {
@@ -2211,6 +2551,83 @@ function bindPhotos() {
     });
   });
 
+  // 拖拽调整照片月份：照片网格和底部月份条都可作为起点 / 落点
+  let dragPhotoMonth = 0;
+  const clearDragClasses = () => {
+    $$('.photo-slot, .thumb').forEach((el) => el.classList.remove('is-drop', 'is-dragging'));
+  };
+  const dropMonthOf = (target) => {
+    const el = target && target.closest('.photo-slot[data-month], .thumb[data-month]');
+    if (!el || el.classList.contains('slot-del')) return 0;
+    return Number(el.dataset.month) || 0;
+  };
+  const highlightDrop = (target, from) => {
+    const el = target && target.closest('.photo-slot[data-month], .thumb[data-month]');
+    const to = el ? Number(el.dataset.month) : 0;
+    $$('.photo-slot, .thumb').forEach((item) => {
+      item.classList.toggle('is-drop', item === el && Boolean(to) && to !== from);
+    });
+  };
+  const onPhotoDragStart = (e) => {
+    if (hasFiles(e)) return;
+    const source = e.target.closest('.photo-slot[data-month], .thumb[data-month]');
+    if (!source || e.target.closest('.slot-del')) {
+      e.preventDefault();
+      return;
+    }
+    const month = Number(source.dataset.month);
+    if (!photos[month]) {
+      e.preventDefault();
+      return;
+    }
+    dragPhotoMonth = month;
+    if (e.dataTransfer) {
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('application/x-calendar-photo-month', String(month));
+      e.dataTransfer.setData('text/plain', String(month));
+    }
+    source.classList.add('is-dragging');
+  };
+  const onPhotoDragOver = (e) => {
+    if (hasFiles(e)) return;
+    if (!dragPhotoMonth) return;
+    const to = dropMonthOf(e.target);
+    if (!to) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+    highlightDrop(e.target, dragPhotoMonth);
+  };
+  const onPhotoDragLeave = (e) => {
+    if (hasFiles(e) || !dragPhotoMonth) return;
+    if (e.relatedTarget && e.currentTarget.contains(e.relatedTarget)) return;
+    $$('.photo-slot, .thumb').forEach((el) => el.classList.remove('is-drop'));
+  };
+  const onPhotoDrop = (e) => {
+    if (hasFiles(e) || !dragPhotoMonth) return;
+    e.preventDefault();
+    let from = dragPhotoMonth;
+    try {
+      const raw = e.dataTransfer && e.dataTransfer.getData('application/x-calendar-photo-month');
+      if (raw) from = Number(raw) || from;
+    } catch { /* ignore */ }
+    const to = dropMonthOf(e.target);
+    dragPhotoMonth = 0;
+    clearDragClasses();
+    if (from && to && from !== to) movePhotoToMonth(from, to);
+  };
+  const onPhotoDragEnd = () => {
+    dragPhotoMonth = 0;
+    clearDragClasses();
+  };
+  for (const container of [grid, $('#thumbs')]) {
+    if (!container) continue;
+    container.addEventListener('dragstart', onPhotoDragStart);
+    container.addEventListener('dragover', onPhotoDragOver);
+    container.addEventListener('dragleave', onPhotoDragLeave);
+    container.addEventListener('drop', onPhotoDrop);
+    container.addEventListener('dragend', onPhotoDragEnd);
+  }
+
   $('#thumbs').addEventListener('click', (e) => {
     const thumb = e.target.closest('.thumb');
     if (thumb) selectMonth(Number(thumb.dataset.month));
@@ -2358,15 +2775,16 @@ function bindKeydates() {
 function bindDialogs() {
   $('#btnPrint').addEventListener('click', () => openExportDialog('print'));
   $('#btnPng').addEventListener('click', () => openExportDialog('png'));
-  $('#navExport').addEventListener('click', () => {
-    $('#export').scrollIntoView({ behavior: 'smooth', block: 'start' });
-  });
-  $('#exportDialogClose').addEventListener('click', () => $('#exportDialog').close());
   $('#exportCancel').addEventListener('click', () => $('#exportDialog').close());
   $('#exportDialog').addEventListener('click', (e) => {
     if (e.target === $('#exportDialog')) $('#exportDialog').close();
   });
+  $$('dialog').forEach((dialog) => {
+    dialog.addEventListener('close', syncModalLock);
+    dialog.addEventListener('toggle', syncModalLock);
+  });
   $('#exportConfirm').addEventListener('click', () => {
+    if ($('#exportConfirm').disabled) return;
     $('#exportDialog').close();
     if (exportMode === 'print') doPrint();
     else doPng();
@@ -2425,34 +2843,6 @@ async function loadUserPhotos() {
   for (const key of Object.keys(state.photoMeta)) {
     const month = Number(key);
     if (!photos[month]) delete state.photoMeta[key];
-  }
-}
-
-async function loadCredits() {
-  const list = $('#creditsList');
-  try {
-    const res = await fetch('assets/samples/credits.json', { cache: 'force-cache' });
-    if (!res.ok) throw new Error(String(res.status));
-    const data = await res.json();
-    const seen = new Set();
-    const items = Object.values(data).filter((entry) => {
-      if (!entry || !entry.url || seen.has(entry.url)) return false;
-      seen.add(entry.url);
-      return true;
-    });
-    list.innerHTML = '';
-    for (const entry of items) {
-      const li = document.createElement('li');
-      const a = document.createElement('a');
-      a.href = entry.url;
-      a.target = '_blank';
-      a.rel = 'noopener';
-      a.textContent = entry.author || 'Unsplash';
-      li.appendChild(a);
-      list.appendChild(li);
-    }
-  } catch (err) {
-    list.innerHTML = '<li>样张来自 Unsplash，署名读取失败。</li>';
   }
 }
 
