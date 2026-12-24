@@ -337,7 +337,7 @@ p { margin: 0; }
   height: 100%;
 }
 .tabs {
-  display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
   padding: 10px; border-bottom: 2px dashed var(--line); flex: none;
 }
 .tab {
@@ -417,6 +417,32 @@ textarea.text-input { height: auto; padding: 10px 12px; resize: vertical; line-h
 .layout-option.is-active .la-photo { fill: var(--olive); }
 .layout-option strong { display: block; font-size: 13.5px; font-weight: 600; }
 .layout-option small { display: block; font-size: 11px; color: var(--muted); line-height: 1.4; }
+.template-list { gap: 6px; grid-template-columns: 1fr 1fr; }
+.template-list .layout-option { flex-direction: column; align-items: flex-start; gap: 6px; padding: 9px; }
+.template-list .layout-art { width: 30px; }
+.template-list .layout-option strong { font-size: 12.5px; }
+.template-list .layout-option small { font-size: 10px; }
+.apply-all-btn { margin-top: 9px; width: 100%; justify-content: center; }
+.variant-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.variant-option {
+  border: 1.5px solid var(--line); background: var(--card); color: var(--ink-2);
+  min-height: 34px; padding: 6px 10px; font-family: var(--hand); font-size: 14px;
+  border-radius: 9px 11px 9px 12px; cursor: pointer;
+}
+.variant-option:hover { border-color: var(--line-strong); background: var(--paper); }
+.variant-option.is-active { border-color: var(--olive-dark); background: var(--olive-soft); color: var(--ink); box-shadow: 2px 2px 0 rgba(125,128,88,.28); }
+
+/* 内容：年份步进器 */
+.year-stepper { display: flex; align-items: center; gap: 8px; }
+.year-stepper .icon-btn { flex: none; width: 40px; height: 42px; font-size: 22px; }
+.year-input { text-align: center; font-family: var(--mono); font-size: 16px; font-weight: 600; -moz-appearance: textfield; }
+.year-input::-webkit-outer-spin-button, .year-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+select.text-input { appearance: none; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 16px) 18px, calc(100% - 11px) 18px; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; padding-right: 30px; }
+.legacy-photo-ui { display: none; }
+.stage-photo-actions { display: flex; align-items: center; gap: 10px; }
+.stage-photo-actions[hidden] { display: none; }
+.stage-photo-actions .text-btn { color: var(--dark-ink); font-size: 10.5px; }
+.stage-photo-actions .text-btn:hover { color: #fff; }
 
 /* 照片 */
 .photo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }

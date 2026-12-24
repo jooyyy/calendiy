@@ -21,6 +21,10 @@ function api() {
   return lunarApi;
 }
 
+export function getLunarApi() {
+  return lunarApi;
+}
+
 export function isLunarReady() {
   return Boolean(lunarApi && lunarApi.Solar && lunarApi.Lunar);
 }

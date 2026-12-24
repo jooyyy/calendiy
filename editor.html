@@ -16,97 +16,90 @@
     <div class="editor-shell">
       <div class="workspace">
         <aside class="panel" aria-label="日历设置">
-          <div class="tabs" role="tablist" aria-label="设置分类">
-            <button class="tab is-active" role="tab" aria-selected="true" data-tab="layout" type="button">版式</button>
-            <button class="tab" role="tab" aria-selected="false" data-tab="photos" type="button">照片</button>
-            <button class="tab" role="tab" aria-selected="false" data-tab="style" type="button">样式</button>
-            <button class="tab" role="tab" aria-selected="false" data-tab="calendar" type="button">日历</button>
+          <div class="tabs" role="tablist" aria-label="设置分类" data-i18n-aria-label="aria.tabs">
+            <button class="tab is-active" role="tab" aria-selected="true" data-tab="layout" type="button" data-i18n="tab.layout">版式</button>
+            <button class="tab" role="tab" aria-selected="false" data-tab="calendar" type="button" data-i18n="tab.content">内容</button>
           </div>
 
           <div class="panel-scroll">
-            <section class="panel-section is-active" data-panel="layout" role="tabpanel" aria-label="版式">
+            <section class="panel-section is-active" data-panel="layout" role="tabpanel" aria-label="版式" data-i18n-aria-label="tab.layout">
               <div class="field">
-                <div class="field-label"><span>纸张尺寸</span></div>
+                <div class="field-label"><span data-i18n="paper.size">纸张尺寸</span></div>
                 <div class="size-list" id="sizeList">
                   <button class="size-option" data-size="a4" type="button"><span class="size-dot"></span><span><strong>A4</strong><small>210 × 297 mm</small></span><em>2480 × 3508</em></button>
                   <button class="size-option" data-size="a5" type="button"><span class="size-dot"></span><span><strong>A5</strong><small>148 × 210 mm</small></span><em>1748 × 2480</em></button>
-                  <button class="size-option" data-size="r7" type="button"><span class="size-dot"></span><span><strong>7 寸 <b>5R</b></strong><small>127 × 178 mm</small></span><em>1500 × 2102</em></button>
-                  <button class="size-option" data-size="r6" type="button"><span class="size-dot"></span><span><strong>6 寸 <b>4R</b></strong><small>102 × 152 mm</small></span><em>1205 × 1795</em></button>
+                  <button class="size-option" data-size="r7" type="button"><span class="size-dot"></span><span><strong data-i18n="size.r7">7 寸 5R</strong><small>127 × 178 mm</small></span><em>1500 × 2102</em></button>
+                  <button class="size-option" data-size="r6" type="button"><span class="size-dot"></span><span><strong data-i18n="size.r6">6 寸 4R</strong><small>102 × 152 mm</small></span><em>1205 × 1795</em></button>
                 </div>
               </div>
 
               <div class="field">
-                <div class="field-label"><span>纸张方向</span></div>
-                <div class="segmented" role="group" aria-label="纸张方向">
-                  <button class="seg is-active" data-orientation="portrait" type="button">竖版</button>
-                  <button class="seg" data-orientation="landscape" type="button">横版</button>
+                <div class="field-label"><span data-i18n="paper.orientation">纸张方向</span></div>
+                <div class="segmented" role="group" aria-label="纸张方向" data-i18n-aria-label="paper.orientation">
+                  <button class="seg is-active" data-orientation="portrait" type="button" data-i18n="orientation.portrait">竖版</button>
+                  <button class="seg" data-orientation="landscape" type="button" data-i18n="orientation.landscape">横版</button>
                 </div>
               </div>
 
               <div class="field">
-                <div class="field-label"><span>版式</span><small>按月独立</small></div>
-                <div class="layout-list" id="layoutList">
-                  <button class="layout-option" data-layout="stack" type="button">
+                <div class="field-label"><span data-i18n="template.title">模板</span><small data-i18n="template.monthly">按月独立</small></div>
+                <div class="layout-list template-list" id="templateList">
+                  <button class="layout-option" data-template="illustration" type="button">
                     <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="6" y="7" width="36" height="25" rx="1.5" class="la-photo"/><g class="la-grid"><path d="M7 40h34M7 47h34M14 37v17M22 37v17M30 37v17M38 37v17"/></g></svg></span>
-                    <span><strong>上图下历</strong></span>
+                    <span><strong data-i18n="tpl.illustration">插画日历</strong><small data-i18n="tpl.illustration.desc">大图配日期</small></span>
                   </button>
-                  <button class="layout-option" data-layout="bleed" type="button">
-                    <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-photo"/><rect x="5" y="38" width="34" height="17" rx="1.5" class="la-card"/><g class="la-grid"><path d="M8 46h26M8 50h26M15 44v9M23 44v9M31 44v9"/></g></svg></span>
-                    <span><strong>满版出血</strong></span>
+                  <button class="layout-option" data-template="memo" type="button">
+                    <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="5" y="7" width="18" height="14" rx="1" class="la-photo"/><g class="la-grid"><path d="M27 10h15M27 14h15M27 18h15"/></g><g class="la-grid"><path d="M6 31h36M6 38h36M6 45h36M13 28v19M21 28v19M29 28v19M37 28v19"/></g></svg></span>
+                    <span><strong data-i18n="tpl.memo">备忘日历</strong><small data-i18n="tpl.memo.desc">图文与笔记区</small></span>
                   </button>
-                  <button class="layout-option" data-layout="split" type="button">
-                    <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="1" y="1" width="22" height="58" class="la-photo"/><g class="la-grid"><path d="M27 30h17M27 37h17M27 44h17M31 27v20M36 27v20M41 27v20"/></g></svg></span>
-                    <span><strong>左图右历</strong></span>
+                  <button class="layout-option" data-template="tracker" type="button">
+                    <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="6" y="6" width="36" height="12" rx="1" class="la-photo"/><g class="la-grid"><path d="M7 26h22M7 32h22M7 38h22M7 44h22M12 23v24M17 23v24M22 23v24M27 23v24"/></g><g class="la-grid"><circle cx="35" cy="27" r="1.3"/><circle cx="40" cy="27" r="1.3"/><circle cx="35" cy="33" r="1.3"/><circle cx="40" cy="33" r="1.3"/><circle cx="35" cy="39" r="1.3"/><circle cx="40" cy="39" r="1.3"/><circle cx="35" cy="45" r="1.3"/><circle cx="40" cy="45" r="1.3"/></g></svg></span>
+                    <span><strong data-i18n="tpl.tracker">打卡日历</strong><small data-i18n="tpl.tracker.desc">日历配习惯打卡</small></span>
+                  </button>
+                  <button class="layout-option" data-template="yearly" type="button">
+                    <span class="layout-art"><svg viewBox="0 0 48 60" aria-hidden="true"><rect x="1" y="1" width="46" height="58" rx="2.5" class="la-paper"/><rect x="6" y="8" width="36" height="12" rx="1" class="la-photo"/><g class="la-grid"><path d="M7 27h9v6H7zM19 27h9v6h-9zM31 27h9v6h-9zM7 37h9v6H7zM19 37h9v6h-9zM31 37h9v6h-9zM7 47h9v6H7zM19 47h9v6h-9zM31 47h9v6h-9z"/></g></svg></span>
+                    <span><strong data-i18n="tpl.yearly">全年日历</strong><small data-i18n="tpl.yearly.desc">全年十二个月总览</small></span>
                   </button>
                 </div>
+                <button class="btn btn-small btn-quiet apply-all-btn" id="applyAllTemplates" type="button" data-i18n="template.applyAll">应用到全部月份</button>
               </div>
-            </section>
 
-            <section class="panel-section" data-panel="photos" role="tabpanel" aria-label="照片" hidden>
               <div class="field">
-                <div class="field-label"><span>月份照片</span><small id="photoCount">0 / 12</small></div>
-                <div class="photo-grid" id="photoGrid"></div>
+                <div class="field-label"><span data-i18n="variant.title">派生样式</span></div>
+                <div class="variant-list" id="variantList" role="group" aria-label="派生样式" data-i18n-aria-label="variant.aria"></div>
               </div>
-              <div class="photo-actions">
-                <button class="btn btn-small btn-accent" id="addPhotos" type="button">添加照片</button>
-                <button class="btn btn-small btn-quiet" id="clearPhotos" type="button">全部清空</button>
-              </div>
-              <p class="hint">JPG / PNG / HEIC / 视频 · 拖拽照片可换月份</p>
-              <div class="quality-card" id="qualityCard">
-                <span class="quality-bar"><i id="qualityBar"></i></span>
-                <p id="qualityNote">放一张照片，这里会显示打印质量。</p>
-              </div>
-            </section>
 
-            <section class="panel-section" data-panel="style" role="tabpanel" aria-label="样式" hidden>
+              <hr class="rule">
+
               <div class="field">
-                <div class="field-label"><span>文字类型</span><small>点画布上的文字，或在这里选</small></div>
-                <div class="text-type-list" role="group" aria-label="文字类型">
-                  <button class="text-type" data-text-type="header" type="button">年份 / 月份</button>
-                  <button class="text-type is-active" data-text-type="day" type="button">日期</button>
-                  <button class="text-type" data-text-type="week" type="button">星期</button>
-                  <button class="text-type" data-text-type="label" type="button">农历 / 节气 / 节日</button>
+                <div class="field-label"><span data-i18n="typography.title">字体与字重</span></div>
+                <div class="field-label"><span data-i18n="typography.textType">文字类型</span><small data-i18n="typography.textTypeHint">点画布上的文字，或在这里选</small></div>
+                <div class="text-type-list" role="group" aria-label="文字类型" data-i18n-aria-label="typography.textType">
+                  <button class="text-type" data-text-type="header" type="button" data-i18n="type.header">年份 / 月份</button>
+                  <button class="text-type is-active" data-text-type="day" type="button" data-i18n="type.day">日期</button>
+                  <button class="text-type" data-text-type="week" type="button" data-i18n="type.week">星期</button>
+                  <button class="text-type" data-text-type="label" type="button" data-i18n="type.label">农历 / 节气 / 节日</button>
                 </div>
               </div>
               <div class="field">
-                <div class="field-label"><span>字体</span><small id="textTypeLabel">日期</small></div>
-                <div class="segmented seg-3" role="group" aria-label="当前类型的字体">
-                  <button class="seg is-active" data-font="lazy" type="button">慵懒</button>
-                  <button class="seg" data-font="sans" type="button">黑体</button>
-                  <button class="seg" data-font="serif" type="button">宋体</button>
+                <div class="field-label"><span data-i18n="typography.font">字体</span><small id="textTypeLabel">日期</small></div>
+                <div class="segmented seg-3" role="group" aria-label="当前类型的字体" data-i18n-aria-label="typography.fontAria">
+                  <button class="seg is-active" data-font="lazy" type="button" data-i18n="font.lazy">慵懒</button>
+                  <button class="seg" data-font="sans" type="button" data-i18n="font.sans">黑体</button>
+                  <button class="seg" data-font="serif" type="button" data-i18n="font.serif">宋体</button>
                 </div>
               </div>
               <div class="field">
-                <div class="field-label"><span>字重</span></div>
-                <div class="segmented seg-3" role="group" aria-label="当前类型的字重">
-                  <button class="seg is-active" data-weight="300" type="button">细</button>
-                  <button class="seg" data-weight="400" type="button">常规</button>
-                  <button class="seg" data-weight="700" type="button">粗</button>
+                <div class="field-label"><span data-i18n="typography.weight">字重</span></div>
+                <div class="segmented seg-3" role="group" aria-label="当前类型的字重" data-i18n-aria-label="typography.weightAria">
+                  <button class="seg is-active" data-weight="300" type="button" data-i18n="weight.thin">细</button>
+                  <button class="seg" data-weight="400" type="button" data-i18n="weight.regular">常规</button>
+                  <button class="seg" data-weight="700" type="button" data-i18n="weight.bold">粗</button>
                 </div>
               </div>
               <div class="field">
-                <div class="field-label"><span>手写英文</span></div>
-                <div class="font-grid" role="group" aria-label="手写英文字体">
+                <div class="field-label"><span data-i18n="typography.english">手写英文</span></div>
+                <div class="font-grid" role="group" aria-label="手写英文字体" data-i18n-aria-label="typography.enAria">
                   <button class="font-chip" data-font="badscript" type="button" style="font-family:'CalBadScript',cursive">Bad Script</button>
                   <button class="font-chip" data-font="caveat" type="button" style="font-family:'CalCaveat',cursive">Caveat</button>
                   <button class="font-chip" data-font="comingsoon" type="button" style="font-family:'CalComingSoon',cursive">Coming Soon</button>
@@ -121,76 +114,99 @@
               </div>
             </section>
 
-            <section class="panel-section" data-panel="calendar" role="tabpanel" aria-label="日历" hidden>
+            <section class="panel-section" data-panel="calendar" role="tabpanel" aria-label="内容" data-i18n-aria-label="tab.content" hidden>
               <div class="field">
-                <div class="field-label"><span>年份</span></div>
+                <label class="field-label" for="regionSelect"><span data-i18n="region.title">地区</span></label>
+                <select class="text-input" id="regionSelect"></select>
+                <p class="hint" data-i18n="region.hint">会套用当地的周起始、农历与节日</p>
+              </div>
+
+              <div class="field">
+                <label class="field-label" for="uiLocaleSelect"><span data-i18n="ui.language">界面语言</span></label>
+                <select class="text-input" id="uiLocaleSelect"></select>
+              </div>
+
+              <div class="field">
+                <div class="field-label"><span data-i18n="year.title">年份</span></div>
                 <div class="year-stepper">
-                  <button class="icon-btn" id="yearPrev" type="button" aria-label="上一年">‹</button>
-                  <strong id="yearLabel">2027</strong>
-                  <button class="icon-btn" id="yearNext" type="button" aria-label="下一年">›</button>
+                  <button class="icon-btn" id="yearPrev" type="button" aria-label="上一年" data-i18n-aria-label="year.prev" data-i18n-title="year.prev">‹</button>
+                  <input class="text-input year-input" id="yearInput" type="number" min="1900" max="2200" inputmode="numeric" aria-label="年份" data-i18n-aria-label="year.aria">
+                  <strong id="yearLabel" hidden>2027</strong>
+                  <button class="icon-btn" id="yearNext" type="button" aria-label="下一年" data-i18n-aria-label="year.next" data-i18n-title="year.next">›</button>
                 </div>
               </div>
 
               <div class="field">
-                <div class="field-label"><span>每周从</span></div>
-                <div class="segmented" role="group" aria-label="每周起始日">
-                  <button class="seg is-active" data-weekstart="1" type="button">周一开始</button>
-                  <button class="seg" data-weekstart="0" type="button">周日开始</button>
+                <div class="field-label"><span data-i18n="week.start">每周从</span></div>
+                <div class="segmented" role="group" aria-label="每周起始日" data-i18n-aria-label="week.aria">
+                  <button class="seg is-active" data-weekstart="1" type="button" data-i18n="week.monday">周一开始</button>
+                  <button class="seg" data-weekstart="0" type="button" data-i18n="week.sunday">周日开始</button>
                 </div>
               </div>
 
               <div class="field toggle-field">
-                <label class="toggle-row"><span><strong>农历</strong></span><input type="checkbox" data-opt="showLunar" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>节气</strong></span><input type="checkbox" data-opt="showSolarTerm" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>节日</strong></span><input type="checkbox" data-opt="showHolidays" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>周末着色</strong></span><input type="checkbox" data-opt="colorWeekend" checked><i class="switch" aria-hidden="true"></i></label>
-                <label class="toggle-row"><span><strong>顶部标题</strong></span><input type="checkbox" data-opt="showTopTitle" checked><i class="switch" aria-hidden="true"></i></label>
+                <label class="toggle-row"><span><strong data-i18n="opt.lunar">农历</strong></span><input type="checkbox" data-opt="showLunar" checked><i class="switch" aria-hidden="true"></i></label>
+                <label class="toggle-row"><span><strong data-i18n="opt.solarTerm">节气</strong></span><input type="checkbox" data-opt="showSolarTerm" checked><i class="switch" aria-hidden="true"></i></label>
+                <label class="toggle-row"><span><strong data-i18n="opt.holidays">节日</strong></span><input type="checkbox" data-opt="showHolidays" checked><i class="switch" aria-hidden="true"></i></label>
+                <label class="toggle-row"><span><strong data-i18n="opt.rokuyo">六曜</strong></span><input type="checkbox" data-opt="showRokuyo"><i class="switch" aria-hidden="true"></i></label>
+                <label class="toggle-row"><span><strong data-i18n="opt.weekend">周末着色</strong></span><input type="checkbox" data-opt="colorWeekend" checked><i class="switch" aria-hidden="true"></i></label>
               </div>
 
               <hr class="rule">
 
               <div class="field">
-                <div class="field-label"><span>关键日期</span><small id="kdCount">0 个</small></div>
+                <div class="field-label"><span data-i18n="keydates.title">关键日期</span><small id="kdCount">0 个</small></div>
                 <div class="kd-add">
-                  <input class="text-input" id="kdText" type="text" placeholder="三月八号，妈妈生日" autocomplete="off" aria-label="用一句话添加关键日期">
-                  <button class="icon-btn mic-btn" id="micBtn" type="button" aria-label="用语音添加日期" title="用语音添加日期">
+                  <input class="text-input" id="kdText" type="text" placeholder="三月八号，妈妈生日" autocomplete="off" aria-label="用一句话添加关键日期" data-i18n-placeholder="keydates.placeholder" data-i18n-aria-label="keydates.aria">
+                  <button class="icon-btn mic-btn" id="micBtn" type="button" aria-label="用语音添加日期" title="用语音添加日期" data-i18n-aria-label="keydates.voiceAria" data-i18n-title="keydates.voiceTitle">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a3.5 3.5 0 0 0 3.5-3.5v-5a3.5 3.5 0 1 0-7 0v5A3.5 3.5 0 0 0 12 15Z"/><path d="M5.8 11.2a6.2 6.2 0 0 0 12.4 0M12 17.4V21M9.4 21h5.2"/></svg>
                   </button>
-                  <button class="btn btn-small btn-accent" id="kdAdd" type="button">添加</button>
+                  <button class="btn btn-small btn-accent" id="kdAdd" type="button" data-i18n="keydates.add">添加</button>
                 </div>
                 <p class="hint" id="voiceHint" hidden></p>
-                <button class="text-btn" id="kdManual" type="button">+ 手动填写</button>
+                <button class="text-btn" id="kdManual" type="button" data-i18n="keydates.manual">+ 手动填写</button>
                 <div class="kd-list" id="kdList"></div>
               </div>
 
               <hr class="rule">
 
               <details class="credits-fold">
-                <summary>样张署名与农历来源</summary>
+                <summary data-i18n="credits.title">样张署名与农历来源</summary>
                 <div class="credits-fold-body">
-                  <p>样张摄影来自 <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a></p>
-                  <ul id="creditsList"><li>正在读取署名…</li></ul>
-                  <p class="fine">农历与节气由 <a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT）换算。</p>
+                  <p><span data-i18n="credits.source">样张摄影来自</span> <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a></p>
+                  <ul id="creditsList"><li data-i18n="credits.loading">正在读取署名…</li></ul>
+                  <p class="fine"><span data-i18n="credits.lunarPrefix">农历与节气由</span> <a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a> <span data-i18n="credits.lunarSuffix">（MIT）换算。</span></p>
                 </div>
               </details>
+
+              <div class="legacy-photo-ui" hidden>
+                <span id="photoCount">0 / 12</span>
+                <div class="photo-grid" id="photoGrid"></div>
+                <button id="addPhotos" type="button">添加照片</button>
+                <button id="clearPhotos" type="button">全部清空</button>
+                <div class="quality-card" id="qualityCard">
+                  <span class="quality-bar"><i id="qualityBar"></i></span>
+                  <p id="qualityNote"></p>
+                </div>
+              </div>
             </section>
           </div>
 
           <div class="panel-actions">
             <div class="panel-export">
-              <button class="btn btn-ghost btn-small" id="btnPng" type="button">导出 PNG</button>
-              <button class="btn btn-accent btn-small" id="btnPrint" type="button">打印 / PDF</button>
+              <button class="btn btn-ghost btn-small" id="btnPng" type="button" data-i18n="action.png">导出 PNG</button>
+              <button class="btn btn-accent btn-small" id="btnPrint" type="button" data-i18n="action.print">打印 / PDF</button>
             </div>
-            <a class="text-btn panel-home-link" href="index.html">← 返回首页</a>
+            <a class="text-btn panel-home-link" href="index.html" data-i18n="action.home">← 返回首页</a>
           </div>
         </aside>
 
         <div class="stage-col">
           <div class="stage-bar">
             <div class="month-nav">
-              <button class="icon-btn" id="prevMonth" type="button" aria-label="上一个月">‹</button>
+              <button class="icon-btn" id="prevMonth" type="button" aria-label="上一个月" data-i18n-aria-label="stage.prevMonth">‹</button>
               <div class="stage-title"><strong id="stageMonth">一月</strong><span id="stageYear">2027</span></div>
-              <button class="icon-btn" id="nextMonth" type="button" aria-label="下一个月">›</button>
+              <button class="icon-btn" id="nextMonth" type="button" aria-label="下一个月" data-i18n-aria-label="stage.nextMonth">›</button>
             </div>
             <div class="stage-meta"><span id="pageIndicator">01 / 12</span><span class="stage-size" id="stageSize">A4 竖版</span></div>
           </div>
@@ -199,27 +215,31 @@
             <div class="paper-wrap" id="paperWrap">
               <canvas id="preview" width="1200" height="1697" role="img" aria-label="日历预览：一月"></canvas>
             </div>
-            <div class="drop-hint" id="dropHint" aria-hidden="true"><span>松开，放进这个月</span></div>
+            <div class="drop-hint" id="dropHint" aria-hidden="true"><span data-i18n="stage.drop">松开，放进这个月</span></div>
           </div>
 
           <div class="stage-foot">
             <label class="zoom-control" for="zoomRange">
-              <span>照片缩放</span>
+              <span data-i18n="stage.zoom">照片缩放</span>
               <input type="range" id="zoomRange" min="100" max="400" value="100" step="1">
               <output id="zoomValue">100%</output>
-              <button class="text-btn" id="zoomReset" type="button">复位</button>
+              <button class="text-btn" id="zoomReset" type="button" data-i18n="stage.zoomReset">复位</button>
             </label>
             <span class="stage-hint" id="cropHint">拖动照片调整可视区域</span>
+            <div class="stage-photo-actions" id="stagePhotoActions" hidden>
+              <button class="text-btn" id="stageReplacePhoto" type="button" data-i18n="stage.photoReplace">更换照片</button>
+              <button class="text-btn" id="stageDeletePhoto" type="button" data-i18n="stage.photoDelete">移除照片</button>
+            </div>
           </div>
         </div>
 
-        <aside class="page-rail" aria-label="已编排的日历页">
+        <aside class="page-rail" aria-label="已编排的日历页" data-i18n-aria-label="rail.aria">
           <div class="rail-head">
-            <h2>日历页</h2>
+            <h2 data-i18n="rail.title">日历页</h2>
             <span id="pageCount">12 页</span>
           </div>
-          <p class="rail-hint">点缩略图切换月份</p>
-          <div class="thumbs" id="thumbs" aria-label="十二个月"></div>
+          <p class="rail-hint" data-i18n="rail.hint">点缩略图切换月份</p>
+          <div class="thumbs" id="thumbs" aria-label="十二个月" data-i18n-aria-label="rail.thumbsAria"></div>
         </aside>
       </div>
     </div>
@@ -234,51 +254,51 @@
   <dialog class="dialog" id="dateDialog" aria-labelledby="dateDialogTitle">
     <div class="dialog-head">
       <div>
-        <p class="eyebrow">关键日期</p>
-        <h3 id="dateDialogTitle">添加一个日子</h3>
+        <p class="eyebrow" data-i18n="date.eyebrow">关键日期</p>
+        <h3 id="dateDialogTitle" data-i18n="date.addTitle">添加一个日子</h3>
       </div>
-      <button class="icon-btn" id="dateDialogClose" type="button" aria-label="关闭">×</button>
+      <button class="icon-btn" id="dateDialogClose" type="button" aria-label="关闭" data-i18n-aria-label="date.close">×</button>
     </div>
 
     <div class="voice-block">
       <div class="voice-row">
-        <button class="btn btn-small btn-accent" id="voiceToggle" type="button">开始说话</button>
-        <span class="voice-status" id="voiceStatus" role="status" aria-live="polite">点一下，然后说日期</span>
+        <button class="btn btn-small btn-accent" id="voiceToggle" type="button" data-i18n="voice.start">开始说话</button>
+        <span class="voice-status" id="voiceStatus" role="status" aria-live="polite" data-i18n="voice.idle">点一下，然后说日期</span>
       </div>
-      <textarea id="voiceText" class="text-input voice-text" rows="2" placeholder="例如：三月八号，妈妈生日" aria-label="口述原文，也可以直接改字"></textarea>
+      <textarea id="voiceText" class="text-input voice-text" rows="2" placeholder="例如：三月八号，妈妈生日" aria-label="口述原文，也可以直接改字" data-i18n-placeholder="voice.placeholder"></textarea>
       <div class="voice-actions">
-        <button class="text-btn" id="voiceParse" type="button">重新解析这句话</button>
+        <button class="text-btn" id="voiceParse" type="button" data-i18n="voice.parse">重新解析这句话</button>
         <span class="voice-error" id="voiceError" role="alert"></span>
       </div>
     </div>
 
-    <div class="parsed-summary" id="parsedSummary">解析后会在这里显示确认信息。</div>
+    <div class="parsed-summary" id="parsedSummary" data-i18n="date.parsedIdle">解析后会在这里显示确认信息。</div>
 
     <div class="form-grid">
-      <label class="form-field form-wide"><span>标题</span><input id="fTitle" class="text-input" type="text" maxlength="40" placeholder="妈妈生日"></label>
-      <label class="form-field"><span>类型</span>
+      <label class="form-field form-wide"><span data-i18n="date.title">标题</span><input id="fTitle" class="text-input" type="text" maxlength="40" placeholder="妈妈生日" data-i18n-placeholder="date.titlePlaceholder"></label>
+      <label class="form-field"><span data-i18n="date.kind">类型</span>
         <select id="fKind" class="text-input">
-          <option value="birthday">生日</option>
-          <option value="anniversary">纪念日</option>
-          <option value="festival">节日</option>
-          <option value="other">其他</option>
+          <option value="birthday" data-i18n="kind.birthday">生日</option>
+          <option value="anniversary" data-i18n="kind.anniversary">纪念日</option>
+          <option value="festival" data-i18n="kind.festival">节日</option>
+          <option value="other" data-i18n="kind.other">其他</option>
         </select>
       </label>
-      <label class="form-field"><span>时间（可选）</span><input id="fTime" class="text-input" type="time"></label>
-      <label class="form-field"><span>月</span><input id="fMonth" class="text-input" type="number" min="1" max="12" inputmode="numeric"></label>
-      <label class="form-field"><span>日</span><input id="fDay" class="text-input" type="number" min="1" max="31" inputmode="numeric"></label>
-      <label class="form-field"><span>年份（留空＝每年）</span><input id="fYear" class="text-input" type="number" min="1900" max="2200" inputmode="numeric" placeholder="重复日期不用填"></label>
-      <label class="form-field check-field"><span>日期类型</span>
-        <span class="check-line"><input id="fLunar" type="checkbox"> <label for="fLunar">农历</label> <input id="fLeap" type="checkbox"> <label for="fLeap">闰月</label></span>
+      <label class="form-field"><span data-i18n="date.time">时间（可选）</span><input id="fTime" class="text-input" type="time"></label>
+      <label class="form-field"><span data-i18n="date.month">月</span><input id="fMonth" class="text-input" type="number" min="1" max="12" inputmode="numeric"></label>
+      <label class="form-field"><span data-i18n="date.day">日</span><input id="fDay" class="text-input" type="number" min="1" max="31" inputmode="numeric"></label>
+      <label class="form-field"><span data-i18n="date.year">年份（留空＝每年）</span><input id="fYear" class="text-input" type="number" min="1900" max="2200" inputmode="numeric" placeholder="重复日期不用填" data-i18n-placeholder="date.yearPlaceholder"></label>
+      <label class="form-field check-field"><span data-i18n="date.dateType">日期类型</span>
+        <span class="check-line"><input id="fLunar" type="checkbox"> <label for="fLunar" data-i18n="date.lunar">农历</label> <input id="fLeap" type="checkbox"> <label for="fLeap" data-i18n="date.leap">闰月</label></span>
       </label>
-      <label class="form-field check-field form-wide"><span>重复</span>
-        <span class="check-line"><input id="fRepeat" type="checkbox"> <label for="fRepeat">每年重复</label></span>
+      <label class="form-field check-field form-wide"><span data-i18n="date.repeat">重复</span>
+        <span class="check-line"><input id="fRepeat" type="checkbox"> <label for="fRepeat" data-i18n="date.repeatYearly">每年重复</label></span>
       </label>
     </div>
     <p class="dialog-error" id="dateError" role="alert"></p>
     <div class="dialog-actions">
-      <button class="btn btn-quiet" id="dateCancel" type="button">取消</button>
-      <button class="btn btn-accent" id="dateSave" type="button">保存这个日子</button>
+      <button class="btn btn-quiet" id="dateCancel" type="button" data-i18n="date.cancel">取消</button>
+      <button class="btn btn-accent" id="dateSave" type="button" data-i18n="date.save">保存这个日子</button>
     </div>
   </dialog>
 
@@ -287,19 +307,19 @@
   <dialog class="dialog video-dialog" id="videoDialog" aria-labelledby="videoDialogTitle">
     <div class="dialog-head">
       <div>
-        <p class="eyebrow">视频</p>
-        <h3 id="videoDialogTitle">选一帧</h3>
+        <p class="eyebrow" data-i18n="video.eyebrow">视频</p>
+        <h3 id="videoDialogTitle" data-i18n="video.title">选一帧</h3>
       </div>
-      <button class="icon-btn" id="videoDialogClose" type="button" aria-label="关闭">×</button>
+      <button class="icon-btn" id="videoDialogClose" type="button" aria-label="关闭" data-i18n-aria-label="video.close">×</button>
     </div>
     <div class="video-stage"><video id="videoPreview" playsinline muted preload="metadata"></video></div>
     <div class="video-controls">
-      <input id="videoRange" type="range" min="0" max="0" step="0.05" value="0" aria-label="选择视频时间">
+      <input id="videoRange" type="range" min="0" max="0" step="0.05" value="0" aria-label="选择视频时间" data-i18n-aria-label="video.rangeAria">
       <span class="video-time" id="videoTime">0.00s</span>
     </div>
     <div class="dialog-actions">
-      <button class="btn btn-quiet" id="videoCancel" type="button">取消</button>
-      <button class="btn btn-accent" id="videoConfirm" type="button">使用这一帧</button>
+      <button class="btn btn-quiet" id="videoCancel" type="button" data-i18n="video.cancel">取消</button>
+      <button class="btn btn-accent" id="videoConfirm" type="button" data-i18n="video.confirm">使用这一帧</button>
     </div>
   </dialog>
 
@@ -308,14 +328,14 @@
     <div class="dialog-head">
       <div>
         <p class="eyebrow" id="exportDialogEyebrow">打印前</p>
-        <h3 id="exportDialogTitle">先确认这 4 件事</h3>
+        <h3 id="exportDialogTitle" data-i18n="reminder.title">先确认这 4 件事</h3>
       </div>
     </div>
     <div class="reminder-list" id="exportDialogList"></div>
     <div class="reminder-footer">
       <p class="reminder-progress" id="exportConfirmHint" role="status" aria-live="polite">还需确认 4 项</p>
       <div class="dialog-actions reminder-actions">
-        <button class="btn btn-quiet" id="exportCancel" type="button">取消</button>
+        <button class="btn btn-quiet" id="exportCancel" type="button" data-i18n="reminder.cancel">取消</button>
         <button class="btn btn-accent" id="exportConfirm" type="button" disabled>打开打印</button>
       </div>
     </div>
