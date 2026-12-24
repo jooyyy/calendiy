@@ -1106,8 +1106,25 @@ html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: n
 }
 .panel-export { display: grid; grid-template-columns: 1fr 1.15fr; gap: 8px; }
 .panel-export .btn { width: 100%; min-height: 40px; padding: 0 10px; font-size: 14px; }
-.panel-home-link { align-self: flex-start; font-size: 11.5px; color: var(--muted); }
-.panel-home-link:hover { color: var(--clay-dark); }
+.export-menu { position: relative; }
+.export-menu-list {
+  position: absolute; left: 0; bottom: calc(100% + 8px); z-index: 20;
+  display: flex; gap: 5px; padding: 5px;
+  background: var(--white); border: 1.5px solid var(--line-strong);
+  border-radius: 10px 12px 10px 13px; box-shadow: var(--shadow);
+  opacity: 0; visibility: hidden; transform: translateY(4px);
+  transition: opacity .16s var(--ease), transform .16s var(--ease), visibility .16s;
+  pointer-events: none;
+}
+.export-menu-list::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 10px; }
+.export-menu:hover .export-menu-list,
+.export-menu:focus-within .export-menu-list { opacity: 1; visibility: visible; transform: translateY(0); pointer-events: auto; }
+.export-format {
+  border: 1.5px solid var(--line); background: var(--card); color: var(--ink);
+  min-height: 32px; padding: 0 10px; font-family: var(--mono); font-size: 11px; font-weight: 600;
+  border-radius: 8px 10px 8px 11px; cursor: pointer;
+}
+.export-format:hover { border-color: var(--olive-dark); background: var(--olive-soft); }
 
 @media (max-width: 1180px) {
   .editor-main { padding: 12px 14px; }

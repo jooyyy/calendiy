@@ -194,10 +194,15 @@
 
           <div class="panel-actions">
             <div class="panel-export">
-              <button class="btn btn-ghost btn-small" id="btnPng" type="button" data-i18n="action.png">导出 PNG</button>
-              <button class="btn btn-accent btn-small" id="btnPrint" type="button" data-i18n="action.print">打印 / PDF</button>
+              <div class="export-menu">
+                <button class="btn btn-ghost btn-small" id="btnPng" type="button" data-i18n="action.png" aria-haspopup="true" aria-controls="exportTypes">导出</button>
+                <div class="export-menu-list" id="exportTypes" role="menu" aria-label="支持导出 PNG、PDF" data-i18n-aria-label="action.exportTypes">
+                  <button class="export-format" id="exportPng" type="button" role="menuitem">PNG</button>
+                  <button class="export-format" id="exportPdf" type="button" role="menuitem">PDF</button>
+                </div>
+              </div>
+              <button class="btn btn-accent btn-small" id="btnPrint" type="button" data-i18n="action.print">打印</button>
             </div>
-            <a class="text-btn panel-home-link" href="index.html" data-i18n="action.home">← 返回首页</a>
           </div>
         </aside>
 

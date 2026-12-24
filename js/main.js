@@ -3037,6 +3037,8 @@ function bindKeydates() {
 function bindDialogs() {
   $('#btnPrint').addEventListener('click', () => openExportDialog('print'));
   $('#btnPng').addEventListener('click', () => openExportDialog('png'));
+  $('#exportPng').addEventListener('click', () => openExportDialog('png'));
+  $('#exportPdf').addEventListener('click', () => openExportDialog('print'));
   $('#exportCancel').addEventListener('click', () => $('#exportDialog').close());
   $('#exportDialog').addEventListener('click', (e) => {
     if (e.target === $('#exportDialog')) $('#exportDialog').close();
