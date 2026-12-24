@@ -324,7 +324,7 @@ p { margin: 0; }
 .editor { padding: clamp(56px, 7vw, 90px) 24px; max-width: 1400px; margin: 0 auto; }
 .workspace {
   display: grid; grid-template-columns: 324px minmax(0, 1fr) 218px;
-  height: calc(100dvh - 68px - 32px); min-height: 620px; max-height: 1000px;
+  height: calc(100dvh - 32px); min-height: 620px; max-height: none;
   border: 2px solid var(--line-strong);
   border-radius: 20px 24px 19px 23px / 22px 20px 24px 19px;
   overflow: hidden;
@@ -1011,45 +1011,94 @@ html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: n
 .text-type.is-active { border-color: var(--olive-dark); background: var(--olive-soft); color: var(--ink); box-shadow: 2px 2px 0 rgba(125,128,88,.28); }
 
 
-/* ---------- 首页 / 排版页重构 ---------- */
-.home-nav-inner { max-width: 1500px; }
-.home-hero { border-bottom: 0; }
-.home-hero .hero-inner {
-  max-width: 1500px; grid-template-columns: minmax(0, .78fr) minmax(0, 1.22fr);
-  padding: clamp(54px, 7vw, 108px) 24px clamp(64px, 8vw, 118px);
+/* ---------- 无头无脚双页面 ---------- */
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
 }
-.home-hero .hero-art { width: min(100%, 760px); }
-.home-hero .hero-bounce { aspect-ratio: 660 / 560; }
-.home-hero .hero-actions { margin-top: 38px; }
-.btn-customize { min-width: 132px; min-height: 52px; padding: 0 34px; font-size: 18px; }
 
-.editor-nav .nav-inner { max-width: 1560px; gap: 16px; }
-.nav-sep { width: 1.5px; height: 22px; flex: none; background: var(--line-strong); transform: rotate(8deg); opacity: .7; }
-.editor-crumb { font-family: var(--hand); font-size: 19px; color: var(--ink-2); white-space: nowrap; }
-.editor-nav-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; flex: none; }
-.editor-nav-actions .btn { min-height: 38px; padding: 0 16px; font-size: 14px; white-space: nowrap; }
+/* 首页：整屏展示日历效果 */
+.home-page { min-height: 100dvh; overflow-x: hidden; }
+.home-main {
+  min-height: 100dvh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: clamp(16px, 2.6vh, 28px);
+  padding: clamp(24px, 4vh, 48px) 24px clamp(42px, 5vh, 58px);
+}
+.home-showcase {
+  width: min(100%, 1120px, calc((100dvh - 190px) * 1000 / 680));
+}
+.home-showcase .hero-bounce {
+  width: 100%; aspect-ratio: 1000 / 680;
+}
+.home-cta { display: flex; justify-content: center; }
+.btn-customize { min-width: 156px; min-height: 52px; padding: 0 36px; font-size: 18px; }
 
-.editor-main { padding: 16px 20px 0; }
-.editor-shell { max-width: 1560px; margin: 0 auto; }
+/* 署名折叠：首页固定在角落，排版页放在「日历」设置里 */
+.credits-fold { font-size: 11px; color: var(--muted); }
+.credits-fold summary {
+  cursor: pointer; list-style: none; font-family: var(--sans); font-size: 11px;
+  color: var(--muted); user-select: none;
+}
+.credits-fold summary::-webkit-details-marker { display: none; }
+.credits-fold summary::after { content: " +"; }
+.credits-fold[open] summary::after { content: " −"; }
+.credits-fold-body {
+  margin-top: 8px; padding: 10px 12px;
+  background: var(--card); border: 1.5px dashed var(--line);
+  border-radius: 8px 10px 9px 11px; box-shadow: 2px 2px 0 rgba(52, 54, 44, .10);
+}
+.credits-fold-body p { margin: 0 0 6px; line-height: 1.5; }
+.credits-fold-body ul {
+  margin: 0 0 8px; padding: 0; list-style: none;
+  display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10px;
+}
+.credits-fold-body li { margin: 0; }
+.credits-fold-body .fine { margin-bottom: 0; color: var(--muted); }
+.home-credits {
+  position: fixed; right: 14px; bottom: 12px; z-index: 40;
+  max-width: min(280px, calc(100vw - 28px));
+}
+.home-credits summary { text-align: right; }
+.home-credits .credits-fold-body { text-align: left; max-height: 240px; overflow-y: auto; }
+.panel .credits-fold { margin-top: 2px; }
+.panel .credits-fold-body { box-shadow: none; }
+
+/* 排版页：整屏三栏，无页面头尾 */
+.editor-main { display: flex; min-height: 100dvh; padding: 16px 20px; }
+.editor-shell { width: 100%; max-width: 1560px; margin: 0 auto; display: flex; }
+.editor-page .workspace { width: 100%; height: calc(100dvh - 32px); min-height: 620px; max-height: none; }
 .editor-page .stage-col { height: 100%; min-height: 0; }
 .editor-page .stage { min-height: 0; }
 .editor-page .stage-bar { padding-top: 12px; padding-bottom: 12px; }
 .editor-page .page-rail { height: 100%; min-height: 0; }
 
+.panel-scroll { flex: 1; min-height: 0; }
+.panel-actions {
+  flex: none; display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 14px 14px; border-top: 2px dashed var(--line); background: var(--white);
+}
+.panel-export { display: grid; grid-template-columns: 1fr 1.15fr; gap: 8px; }
+.panel-export .btn { width: 100%; min-height: 40px; padding: 0 10px; font-size: 14px; }
+.panel-home-link { align-self: flex-start; font-size: 11.5px; color: var(--muted); }
+.panel-home-link:hover { color: var(--clay-dark); }
+
 @media (max-width: 1180px) {
-  .home-hero .hero-inner { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
-  .editor-page .workspace { grid-template-columns: 286px minmax(0, 1fr) 184px; }
-  .editor-main { padding-left: 16px; padding-right: 16px; }
+  .editor-main { padding: 12px 14px; }
+  .editor-page .workspace { grid-template-columns: 286px minmax(0, 1fr) 184px; height: calc(100dvh - 24px); }
   .editor-page .thumbs { padding-left: 11px; padding-right: 11px; }
   .rail-head { padding-left: 12px; padding-right: 12px; }
   .rail-hint { padding-left: 12px; padding-right: 12px; }
 }
 
 @media (max-width: 940px) {
-  .home-hero .hero-inner { grid-template-columns: 1fr; padding-top: 44px; padding-bottom: 56px; }
-  .home-hero .hero-art { justify-self: center; width: min(100%, 560px); order: 2; }
-  .editor-page .workspace { grid-template-columns: 1fr; height: auto; min-height: 0; max-height: none; }
-  .editor-page .panel { order: 3; height: auto; border-right: 0; border-top: 2px dashed var(--line); }
+  .editor-main { display: block; min-height: 0; padding: 0; }
+  .editor-shell { display: block; }
+  .editor-page .workspace {
+    grid-template-columns: 1fr; height: auto; min-height: 0; max-height: none;
+    border-left: 0; border-right: 0; border-top: 0;
+    border-radius: 0 0 18px 18px;
+  }
   .editor-page .stage-col { order: 1; height: auto; }
   .editor-page .stage { min-height: 420px; }
   .editor-page .page-rail { order: 2; height: auto; border-left: 0; border-top: 2px dashed var(--line); }
@@ -1060,21 +1109,23 @@ html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: n
     grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 104px;
     align-content: stretch; gap: 12px; padding: 12px 16px 16px;
   }
-  .editor-page .tabs { top: 68px; }
+  .editor-page .panel { order: 3; height: auto; border-right: 0; border-top: 2px dashed var(--line); }
+  .editor-page .panel-scroll { overflow: visible; padding-bottom: 26px; }
+  .editor-page .tabs { top: 0; }
+  .editor-page .panel-actions {
+    position: sticky; bottom: 0; z-index: 6;
+    box-shadow: 0 -6px 14px rgba(52, 54, 44, .08);
+  }
 }
 
 @media (max-width: 620px) {
-  .home-hero .hero-inner { padding-left: 16px; padding-right: 16px; }
-  .home-hero .hero-art { width: 100%; }
-  .home-hero .hero-actions { margin-top: 28px; }
-  .btn-customize { width: 100%; }
-  .editor-nav .nav-inner { padding: 0 14px; gap: 10px; }
-  .editor-nav .brand-text, .editor-nav .editor-crumb, .editor-nav .nav-sep { display: none; }
-  .editor-nav-actions { gap: 7px; }
-  .editor-nav-actions .btn { min-height: 36px; padding: 0 11px; font-size: 13px; box-shadow: 2px 2px 0 rgba(52, 54, 44, .18); }
-  .editor-main { padding: 10px 10px 0; }
-  .editor-page .workspace { border-radius: 16px 18px 15px 19px; }
+  .home-main { padding: 28px 16px 54px; gap: 20px; }
+  .home-showcase { width: 100%; }
+  .home-showcase .hero-bounce { aspect-ratio: 1000 / 840; }
+  .btn-customize { min-width: 180px; width: auto; }
+  .home-credits { right: 10px; bottom: 10px; }
   .editor-page .stage { min-height: 360px; }
   .editor-page .thumbs { grid-auto-columns: 86px; padding: 10px 12px 12px; }
-  .editor-page .tabs { top: 60px; }
+  .editor-page .tabs { top: 0; }
+  .editor-page .panel-actions { padding: 10px 12px 12px; }
 }

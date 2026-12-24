@@ -79,17 +79,17 @@ function initBounce() {
   const root = $('#heroCards');
   if (!root) return;
   createBounceCards(root, {
-    cardSize: 250,
-    spread: 72,
+    cardSize: 380,
+    spread: 100,
     rotation: 8,
-    arc: 16,
-    pushDistance: 130,
+    arc: 18,
+    pushDistance: 160,
     hoverScale: 1.06,
     bounciness: 0.6,
-    animationDelay: 0.45,
+    animationDelay: 0.25,
     animationStagger: 0.06,
     enableHover: true,
-    referenceWidth: 600
+    referenceWidth: 900
   });
 }
 

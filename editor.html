@@ -12,25 +12,6 @@
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body class="editor-page">
-  <a class="skip-link" href="#editor">跳到编辑器</a>
-
-  <header class="site-nav editor-nav">
-    <div class="nav-inner">
-      <a class="brand" href="index.html" aria-label="日历 DIY 首页">
-        <span class="brand-mark" aria-hidden="true">
-       <svg viewBox="0 0 64 64"><defs><filter id="roughNav" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G"/></filter></defs><circle cx="32" cy="32" r="30" fill="#7d8058"/><g filter="url(#roughNav)" fill="none" stroke="#f7f2e4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="17" y="21" width="30" height="27" rx="2.5"/><path d="M17 29.5h30"/><path d="M24 15.5v9.5M40 15.5v9.5"/><ellipse cx="24" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/><ellipse cx="40" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/></g></svg>
-        </span>
-        <span class="brand-text">日历<em>DIY</em></span>
-      </a>
-      <span class="nav-sep" aria-hidden="true"></span>
-      <span class="editor-crumb">日历排版</span>
-      <div class="editor-nav-actions">
-        <button class="btn btn-ghost" id="btnPng" type="button">导出 PNG</button>
-        <button class="btn btn-accent" id="btnPrint" type="button">打印 / PDF</button>
-      </div>
-    </div>
-  </header>
-
   <main id="editor" class="editor-main">
     <div class="editor-shell">
       <div class="workspace">
@@ -181,7 +162,26 @@
                 <button class="text-btn" id="kdManual" type="button">+ 手动填写</button>
                 <div class="kd-list" id="kdList"></div>
               </div>
+
+              <hr class="rule">
+
+              <details class="credits-fold">
+                <summary>样张署名与农历来源</summary>
+                <div class="credits-fold-body">
+                  <p>样张摄影来自 <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a></p>
+                  <ul id="creditsList"><li>正在读取署名…</li></ul>
+                  <p class="fine">农历与节气由 <a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT）换算。</p>
+                </div>
+              </details>
             </section>
+          </div>
+
+          <div class="panel-actions">
+            <div class="panel-export">
+              <button class="btn btn-ghost btn-small" id="btnPng" type="button">导出 PNG</button>
+              <button class="btn btn-accent btn-small" id="btnPrint" type="button">打印 / PDF</button>
+            </div>
+            <a class="text-btn panel-home-link" href="index.html">← 返回首页</a>
           </div>
         </aside>
 
@@ -224,22 +224,6 @@
       </div>
     </div>
   </main>
-
-  <footer class="site-footer">
-    <div class="footer-inner">
-      <div class="footer-brand">
-        <span class="brand-mark" aria-hidden="true">
-          <svg viewBox="0 0 64 64"><defs><filter id="roughFoot" x="-10%" y="-10%" width="120%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="7" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="1.1" xChannelSelector="R" yChannelSelector="G"/></filter></defs><circle cx="32" cy="32" r="30" fill="#7d8058"/><g filter="url(#roughFoot)" fill="none" stroke="#f7f2e4" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><rect x="17" y="21" width="30" height="27" rx="2.5"/><path d="M17 29.5h30"/><path d="M24 15.5v9.5M40 15.5v9.5"/><ellipse cx="24" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/><ellipse cx="40" cy="37" rx="2.3" ry="1.5" fill="#f7f2e4" stroke="none"/></g></svg>
-        </span>
-        <div><strong>日历 DIY</strong></div>
-      </div>
-      <div class="footer-credits">
-        <p>样张摄影来自 <a href="https://unsplash.com" target="_blank" rel="noopener">Unsplash</a>：</p>
-        <ul id="creditsList"><li>正在读取署名…</li></ul>
-        <p class="fine">农历与节气由 <a href="https://github.com/6tail/lunar-javascript" target="_blank" rel="noopener">lunar-javascript</a>（MIT）换算。</p>
-      </div>
-    </div>
-  </footer>
 
   <!-- 照片输入：单月替换和多选添加共用 -->
   <input type="file" id="fileInput" accept="image/*,video/*,.heic,.heif" multiple hidden>
