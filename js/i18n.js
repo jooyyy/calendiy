@@ -1,7 +1,7 @@
 // 编辑器界面文案（暂时只做简体中文）。
 export const MESSAGES = {};
 MESSAGES['zh-CN'] = {
-  'page.title': '日历 DIY · 排版',
+  'page.title': 'Calendiy · 排版',
   'page.desc': '把自己的照片做成一份可以打印的日历。',
   'aria.settings': '日历设置',
   'aria.tabs': '设置分类',
