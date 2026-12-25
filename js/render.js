@@ -193,78 +193,86 @@ function stackMetrics(paper) {
   const { w, h } = paper;
   const pad = Math.min(w, h) * 0.055;
   const innerW = w - pad * 2;
-  const topInset = Math.min(pad, h * 0.02);
   const headerH = Math.min(h * 0.045, innerW * 0.075);
   const gap = h * 0.022;
+  const gridGap = gap * 0.5;
   const gridMin = h * 0.30;
-  const photoY = topInset + headerH + h * 0.01;
   const minPhotoH = h * 0.18;
-  const maxPhotoH = Math.max(h * 0.34, h - pad - gridMin - gap * 1.4 - photoY);
-  return { pad, innerW, topInset, headerH, gap, gridMin, photoY, minPhotoH, maxPhotoH };
+  // 经典全幅：照片贴顶并跨满纸宽；年月移到日期格上方
+  const maxPhotoH = Math.max(h * 0.34, h - gap - headerH - gridGap - gridMin - pad);
+  // 画框留白：照片顶部留出页边距
+  const frameMaxPhotoH = Math.max(h * 0.30, h - pad - gap - headerH - gridGap - gridMin - pad);
+  const minPhotoW = innerW * 0.3;
+  return {
+    pad, innerW, headerH, gap, gridGap, gridMin, minPhotoH, maxPhotoH, frameMaxPhotoH,
+    minPhotoW
+  };
 }
 
 export function getDateFrameLimits(paper) {
   const m = stackMetrics(paper);
   const minW = m.innerW * 0.5;
-  return { minW, maxW: m.innerW, minWFrac: 0.5, maxWFrac: 1 };
+  return { minW, maxW: m.innerW, innerW: m.innerW, minWFrac: 0.5, maxWFrac: 1 };
 }
 
 export function getPhotoFrameLimits(paper) {
   const m = stackMetrics(paper);
-  const minPhotoW = m.innerW * 0.3;
   return {
     min: m.minPhotoH / paper.h,
     max: m.maxPhotoH / paper.h,
     minH: m.minPhotoH,
     maxH: m.maxPhotoH,
-    minW: minPhotoW,
-    maxW: m.innerW,
-    minWFrac: 0.3,
+    minW: m.minPhotoW,
+    maxW: paper.w,
+    innerW: m.innerW,
+    minWFrac: m.minPhotoW / paper.w,
     maxWFrac: 1
   };
 }
 
-function stackGeometry(paper, opts = {}) {
-  const { w, h } = paper;
-  const { pad, innerW, topInset, headerH, gap, photoY, minPhotoH, maxPhotoH } = stackMetrics(paper);
-  const img = opts.photo && opts.photo.image;
+function frameSpec(opts) {
   const rawFrame = opts.photoFrame;
   const frameObj = rawFrame && typeof rawFrame === 'object' ? rawFrame : null;
   const frameH = frameObj ? Number(frameObj.h) : Number(rawFrame);
   const frameW = frameObj ? Number(frameObj.w) : NaN;
-  const hasH = Number.isFinite(frameH) && frameH > 0;
-  const hasW = Number.isFinite(frameW) && frameW > 0;
-  const minPhotoW = innerW * 0.3;
-  let photoW = innerW;
-  let photoH = innerW * 0.68;
-  if (img && img.naturalWidth && img.naturalHeight) {
-    const ratio = img.naturalHeight / img.naturalWidth;
-    photoH = innerW * ratio;
-    if (photoH > maxPhotoH) {
-      photoH = maxPhotoH;
-      photoW = photoH / ratio;
-    } else if (photoH < minPhotoH) {
-      photoH = minPhotoH;
-      photoW = innerW;
-    }
-  }
-  if (hasH) photoH = clamp(frameH * h, minPhotoH, maxPhotoH);
-  if (hasW) photoW = clamp(frameW * innerW, minPhotoW, innerW);
-  else if (hasH) photoW = innerW;
-  const photoX = pad + (innerW - photoW) / 2;
-  const gridY = photoY + photoH + gap;
+  return {
+    hasH: Number.isFinite(frameH) && frameH > 0,
+    hasW: Number.isFinite(frameW) && frameW > 0,
+    frameH,
+    frameW
+  };
+}
+
+function illustrationGeometry(paper, opts = {}, variant = 'standard') {
+  const { w, h } = paper;
+  const m = stackMetrics(paper);
+  const { pad, innerW, headerH, gap, gridGap, minPhotoH, minPhotoW } = m;
+  const { hasH, hasW, frameH, frameW } = frameSpec(opts);
+  const framed = variant === 'frame';
+  const photoY = framed ? pad : 0;
+  const maxH = framed ? m.frameMaxPhotoH : m.maxPhotoH;
+  let photoH = h * (framed ? 0.44 : 0.5);
+  let photoW = framed ? innerW * 0.86 : w;
+  if (hasH) photoH = clamp(frameH * h, minPhotoH, maxH);
+  if (hasW) photoW = clamp(frameW * w, minPhotoW, w);
+  const photoX = (w - photoW) / 2;
+  const photo = { x: photoX, y: photoY, w: photoW, h: photoH };
+
   const rawDate = opts.dateFrame;
   const frameDateW = rawDate && typeof rawDate === 'object' ? Number(rawDate.w) : NaN;
   const dateW = Number.isFinite(frameDateW) && frameDateW > 0 ? clamp(frameDateW, 0.5, 1) : 0.9;
   const gridW = innerW * dateW;
-  const gridH = Math.max(h * 0.2, h - pad - gridY - gap * 0.5);
-  return {
-    pad, portrait: h >= w,
-    photo: { x: photoX, y: photoY, w: photoW, h: photoH },
-    month: { x: pad, y: topInset, w: innerW, h: headerH },
-    grid: { x: pad + (innerW - gridW) / 2, y: gridY, w: gridW, h: gridH },
-    topbar: { x: pad, y: topInset, w: innerW, h: headerH }
-  };
+  const gridX = pad + (innerW - gridW) / 2;
+  const headerY = photoY + photoH + gap;
+  const month = { x: gridX, y: headerY, w: gridW, h: headerH };
+  const gridY = headerY + headerH + gridGap;
+  const gridH = Math.max(h * 0.2, h - pad - gridY);
+  const grid = { x: gridX, y: gridY, w: gridW, h: gridH };
+  return { pad, portrait: h >= w, photo, month, grid, topbar: month };
+}
+
+function stackGeometry(paper, opts = {}) {
+  return illustrationGeometry(paper, opts, 'standard');
 }
 
 function splitGeometry(paper) {
@@ -286,15 +294,7 @@ function splitGeometry(paper) {
 }
 
 function frameGeometry(paper, opts) {
-  const g = stackGeometry(paper, opts);
-  const outer = { ...g.photo };
-  const mx = outer.w * 0.07;
-  const my = outer.h * 0.06;
-  const photo = { x: outer.x + mx, y: outer.y + my, w: outer.w - mx * 2, h: outer.h - my * 2 };
-  const gap = stackMetrics(paper).gap;
-  const gridY = outer.y + outer.h + gap;
-  const grid = { ...g.grid, y: gridY, h: Math.max(paper.h * 0.2, paper.h - g.pad - gridY - gap * 0.5) };
-  return { ...g, photo, frame: outer, grid };
+  return illustrationGeometry(paper, opts, 'frame');
 }
 
 function headerRect(paper, pad, innerW, topInset, headerH, x = null, w = null) {
@@ -1033,19 +1033,10 @@ function drawHeaderWord(ctx, rect, text, opts, theme, align = 'left', hits = nul
 }
 
 function drawIllustration(ctx, paper, g, opts, theme, variant, hits) {
-  drawYearMonth(ctx, g.month, opts, theme, theme.ink, theme.muted, 'right', hits);
-  if (variant === 'frame' && g.frame) {
-    ctx.save();
-    ctx.strokeStyle = theme.lineStrong;
-    ctx.lineWidth = 0.32;
-    ctx.setLineDash([2.2, 1.4]);
-    roundRect(ctx, g.frame.x, g.frame.y, g.frame.w, g.frame.h, 1.8);
-    ctx.stroke();
-    ctx.restore();
-  }
-  drawPhoto(ctx, g.photo, opts, theme, variant === 'frame' ? 0.6 : Math.min(paper.w, paper.h) * 0.008, variant === 'frame');
+  drawPhoto(ctx, g.photo, opts, theme, variant === 'frame' ? 0.6 : 0, variant === 'frame');
   drawPhotoOverlay(ctx, g.photo, opts, theme, 'top-right');
   if (opts.showPhotoHandle && opts.photo && opts.photo.image) drawPhotoHandle(ctx, g.photo, theme);
+  drawYearMonth(ctx, g.month, opts, theme, theme.ink, theme.muted, 'right', hits);
 
   const data = buildRegionalMonth(opts.year, opts.month, monthOptions(opts));
   drawCalendarBlock(ctx, g.grid, data, opts, theme, Infinity, hits);

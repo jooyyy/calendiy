@@ -48,8 +48,38 @@ test('getPhotoFrameLimits / getPhotoAreaMm：照片高度可拖动并限制在�
   const high = getPhotoAreaMm('stack', paper, image, 2);
   assert.ok(Math.abs(low.h - limits.minH) < 0.001);
   assert.ok(Math.abs(high.h - limits.maxH) < 0.001);
-  const pad = Math.min(paper.w, paper.h) * 0.055;
-  assert.ok(Math.abs(high.w - (paper.w - pad * 2)) < 0.001);
+  assert.ok(Math.abs(high.w - paper.w) < 0.001);
+});
+
+test('插画经典全幅：照片贴顶铺满、默认半页高，年月在日期格上方', async () => {
+  const { getLayoutGeometry } = await import('../js/render.js');
+  const paper = { w: 210, h: 297 };
+  const g = getLayoutGeometry(paper, 'illustration', { variant: 'standard' });
+  assert.equal(g.photo.x, 0);
+  assert.equal(g.photo.y, 0);
+  assert.ok(Math.abs(g.photo.w - paper.w) < 0.001);
+  assert.ok(Math.abs(g.photo.h - paper.h * 0.5) < 0.001);
+  assert.ok(g.month.y >= g.photo.y + g.photo.h);
+  assert.ok(g.month.y < g.grid.y);
+  assert.ok(Math.abs((g.month.x + g.month.w) - (g.grid.x + g.grid.w)) < 0.001);
+});
+
+test('插画画框留白：无外侧虚线框，照片尺寸可编辑', async () => {
+  const { getLayoutGeometry, getPhotoFrameLimits } = await import('../js/render.js');
+  const paper = { w: 210, h: 297 };
+  const limits = getPhotoFrameLimits(paper);
+  const def = getLayoutGeometry(paper, 'illustration', { variant: 'frame' });
+  assert.ok(!def.frame);
+  assert.ok(def.photo.x > 0 && def.photo.y > 0);
+  assert.ok(def.photo.w < paper.w);
+  assert.ok(def.photo.h < paper.h * 0.5);
+  const narrow = getLayoutGeometry(paper, 'illustration', { variant: 'frame', photoFrame: { h: 0.5, w: 0.3 } });
+  const wide = getLayoutGeometry(paper, 'illustration', { variant: 'frame', photoFrame: { h: 0.5, w: 0.8 } });
+  assert.ok(narrow.photo.w < wide.photo.w);
+  const short = getLayoutGeometry(paper, 'illustration', { variant: 'frame', photoFrame: { h: limits.min, w: 0.6 } });
+  const tall = getLayoutGeometry(paper, 'illustration', { variant: 'frame', photoFrame: { h: 0.5, w: 0.6 } });
+  assert.ok(short.photo.h < tall.photo.h);
+  assert.ok(Math.abs((narrow.photo.x + narrow.photo.w / 2) - paper.w / 2) < 0.001);
 });
 
 test('stack 布局：照片高度变化时日期格联动，底部保持固定', async () => {

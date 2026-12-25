@@ -114,7 +114,7 @@ function setTemplateForMonth(month, template) {
 
 function canResizePhoto(month = state.month) {
   const { template, variant } = templateFor(month);
-  return template === 'illustration' && variant === 'standard';
+  return template === 'illustration' && (variant === 'standard' || variant === 'frame');
 }
 
 function uiText(key, vars) {
@@ -1710,7 +1710,7 @@ function bindCrop() {
       const parea = currentPhotoArea();
       if (pt && darea && parea) {
         const limits = getPhotoFrameLimits(pt.paper);
-        const innerW = limits.maxW;
+        const innerW = limits.innerW;
         if (dateResizeKind === 'width' && dateResizeInfo) {
           const edgeTarget = pt.x - dateResizeInfo.grabOffset;
           const widthMm = 2 * Math.abs(edgeTarget - dateResizeInfo.centerX);
@@ -1718,7 +1718,7 @@ function bindCrop() {
         } else if (dateResizeKind === 'height' && dateResizeInfo) {
           const gridTopTarget = pt.y - dateResizeInfo.grabOffset;
           const photoH = gridTopTarget - dateResizeInfo.gap - dateResizeInfo.photoY;
-          setPhotoFrameForMonth({ h: photoH / pt.paper.h, w: parea.w / innerW });
+          setPhotoFrameForMonth({ h: photoH / pt.paper.h, w: parea.w / pt.paper.w });
         }
       }
       lastPoint = { x: e.clientX, y: e.clientY };
@@ -1732,13 +1732,11 @@ function bindCrop() {
       const pt = pointerPaperMm(e);
       const area = currentPhotoArea();
       if (pt && area) {
-        const limits = getPhotoFrameLimits(pt.paper);
-        const innerW = limits.maxW;
-        const currentW = area.w / innerW;
+        const currentW = area.w / pt.paper.w;
         if (resizeKind === 'width' && resizeInfo) {
           const edgeTarget = pt.x - resizeInfo.grabOffset;
           const widthMm = 2 * Math.abs(edgeTarget - resizeInfo.centerX);
-          setPhotoFrameForMonth({ h: area.h / pt.paper.h, w: widthMm / innerW });
+          setPhotoFrameForMonth({ h: area.h / pt.paper.h, w: widthMm / pt.paper.w });
         } else {
           setPhotoFrameForMonth({ h: (pt.y - area.y) / pt.paper.h, w: currentW });
         }
