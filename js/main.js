@@ -1096,7 +1096,10 @@ function isVideoFile(file) {
 
 function isImageFile(file) {
   const type = (file.type || '').toLowerCase();
-  return type.startsWith('image/') || isHeicFile(file);
+  if (type.startsWith('image/') || isHeicFile(file)) return true;
+  // 部分手机相册会返回空类型或 application/octet-stream，交给后面的解码判断
+  if (!type || type === 'application/octet-stream') return !isVideoFile(file);
+  return false;
 }
 
 // iPhone 的 HEIC 转成 JPEG 再交给浏览器和 IndexedDB
@@ -1109,10 +1112,20 @@ async function decodeHeic(file) {
 }
 
 async function readFile(file) {
-  const source = isHeicFile(file) ? await decodeHeic(file) : file;
-  const url = URL.createObjectURL(source);
+  let source = file;
+  let url = URL.createObjectURL(source);
   try {
-    const image = await loadImage(url);
+    let image;
+    try {
+      image = await loadImage(url);
+    } catch (directErr) {
+      if (!isHeicFile(file)) throw directErr;
+      // Safari 原生能解 HEIC；解不了再用内置解码器转 JPEG
+      URL.revokeObjectURL(url);
+      source = await decodeHeic(file);
+      url = URL.createObjectURL(source);
+      image = await loadImage(url);
+    }
     return {
       file: source,
       url,
@@ -1123,6 +1136,7 @@ async function readFile(file) {
     };
   } catch (err) {
     URL.revokeObjectURL(url);
+    console.warn('照片读取失败：', file && file.name, err);
     throw err;
   }
 }
@@ -1237,7 +1251,7 @@ async function handleFiles(fileList, startMonth = state.month, { wrap = true } =
     if (isVideoFile(file)) {
       const frame = await pickVideoFrame(file);
       if (frame) picked.push(frame);
-    } else if (isImageFile(file)) {
+    } else if (isImageFile(file) || !isVideoFile(file)) {
       picked.push(file);
     }
   }
@@ -1262,16 +1276,21 @@ async function handleFiles(fileList, startMonth = state.month, { wrap = true } =
   const before = captureSnapshot();
   for (const item of loaded) {
     const old = photos[month];
+    // 用普通 Blob 存 IndexedDB，兼容部分手机浏览器对相册 File 对象的限制
+    let blob = item.file;
     try {
-      await putPhoto(month, item.file, { name: item.name, w: item.w, h: item.h });
+      blob = new Blob([item.file], { type: item.file.type || 'image/jpeg' });
     } catch (err) {
       console.warn(err);
-      URL.revokeObjectURL(item.url);
-      showToast(uiText('toast.photoStoreFailed'));
-      continue;
+    }
+    try {
+      await putPhoto(month, blob, { name: item.name, w: item.w, h: item.h });
+    } catch (err) {
+      // 存储不可用（隐私模式 / 配额不足）时仍保留本次会话的照片，不打断使用
+      console.warn('照片持久化失败，仅保留在当前页面：', err);
     }
     if (old && old.url) URL.revokeObjectURL(old.url);
-    photos[month] = { image: item.image, url: item.url, name: item.name, blob: item.file };
+    photos[month] = { image: item.image, url: item.url, name: item.name, blob };
     state.photoMeta[month] = { name: item.name, w: item.w, h: item.h };
     state.crops[month] = defaultCrop();
     delete state.photoFrames[month];
