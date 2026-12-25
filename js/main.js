@@ -70,8 +70,8 @@ function defaultSettings() {
 
 const KINDS = ['birthday', 'anniversary', 'festival', 'other'];
 const LEGACY_LAYOUT_MAP = {
-  stack: { template: 'illustration', variant: 'standard' },
-  bleed: { template: 'illustration', variant: 'standard' },
+  stack: { template: 'illustration', variant: 'half' },
+  bleed: { template: 'illustration', variant: 'half' },
   split: { template: 'illustration', variant: 'split' }
 };
 
@@ -114,7 +114,7 @@ function setTemplateForMonth(month, template) {
 
 function canResizePhoto(month = state.month) {
   const { template, variant } = templateFor(month);
-  return template === 'illustration' && (variant === 'standard' || variant === 'frame');
+  return template === 'illustration' && (variant === 'half' || variant === 'frame');
 }
 
 function uiText(key, vars) {

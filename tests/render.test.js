@@ -51,10 +51,26 @@ test('getPhotoFrameLimits / getPhotoAreaMm：照片高度可拖动并限制在�
   assert.ok(Math.abs(high.w - paper.w) < 0.001);
 });
 
-test('插画经典全幅：照片贴顶铺满、默认半页高，年月在日期格上方', async () => {
+test('插画经典全幅：照片铺满整页，日历白色面板在底部居中', async () => {
   const { getLayoutGeometry } = await import('../js/render.js');
   const paper = { w: 210, h: 297 };
   const g = getLayoutGeometry(paper, 'illustration', { variant: 'standard' });
+  assert.equal(g.photo.x, 0);
+  assert.equal(g.photo.y, 0);
+  assert.ok(Math.abs(g.photo.w - paper.w) < 0.001);
+  assert.ok(Math.abs(g.photo.h - paper.h) < 0.001);
+  assert.ok(g.panel);
+  assert.ok(Math.abs((g.panel.x + g.panel.w / 2) - paper.w / 2) < 0.001);
+  assert.ok(g.panel.y > paper.h * 0.5);
+  assert.ok(g.panel.y + g.panel.h < paper.h);
+  assert.ok(g.month.y >= g.panel.y && g.grid.y + g.grid.h <= g.panel.y + g.panel.h);
+  assert.ok(Math.abs((g.month.x + g.month.w / 2) - paper.w / 2) < 0.001);
+});
+
+test('插画半幅：照片贴顶铺满、默认半页高，年月在日期格上方', async () => {
+  const { getLayoutGeometry } = await import('../js/render.js');
+  const paper = { w: 210, h: 297 };
+  const g = getLayoutGeometry(paper, 'illustration', { variant: 'half' });
   assert.equal(g.photo.x, 0);
   assert.equal(g.photo.y, 0);
   assert.ok(Math.abs(g.photo.w - paper.w) < 0.001);

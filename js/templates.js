@@ -7,7 +7,7 @@ export const TEMPLATES = {
     id: 'illustration',
     supportsPhoto: true,
     defaultVariant: 'standard',
-    variants: ['standard', 'frame', 'split']
+    variants: ['standard', 'half', 'frame', 'split']
   },
   memo: {
     id: 'memo',

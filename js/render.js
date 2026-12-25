@@ -243,7 +243,32 @@ function frameSpec(opts) {
   };
 }
 
-function illustrationGeometry(paper, opts = {}, variant = 'standard') {
+function fullGeometry(paper) {
+  const { w, h } = paper;
+  const pad = Math.min(w, h) * 0.055;
+  const panelW = w - pad * 2;
+  const panelPadX = panelW * 0.075;
+  const gridW = panelW - panelPadX * 2;
+  const cellW = gridW / 7;
+  const panelPadY = clamp(h * 0.03, 4.5, 10);
+  const monthH = clamp(cellW * 0.78, 11, 20);
+  const gapMonthWeek = Math.max(2.2, h * 0.008);
+  const weekH = clamp(cellW * 0.30, 3.8, 6.5);
+  const rowH = clamp(cellW * 0.42, 7.2, 9.8);
+  const gridH = weekH + rowH * 6;
+  const panelH = panelPadY * 2 + monthH + gapMonthWeek + gridH;
+  const bottomGap = Math.max(pad * 0.75, h * 0.03);
+  const panel = { x: pad, y: h - bottomGap - panelH, w: panelW, h: panelH };
+  const month = { x: panel.x + panelPadX, y: panel.y + panelPadY, w: gridW, h: monthH };
+  const grid = { x: month.x, y: month.y + monthH + gapMonthWeek, w: gridW, h: gridH };
+  return {
+    pad, portrait: h >= w,
+    photo: { x: 0, y: 0, w, h },
+    panel, month, grid, topbar: month, rowHeight: rowH
+  };
+}
+
+function illustrationGeometry(paper, opts = {}, variant = 'half') {
   const { w, h } = paper;
   const m = stackMetrics(paper);
   const { pad, innerW, headerH, gap, gridGap, minPhotoH, minPhotoW } = m;
@@ -272,23 +297,22 @@ function illustrationGeometry(paper, opts = {}, variant = 'standard') {
 }
 
 function stackGeometry(paper, opts = {}) {
-  return illustrationGeometry(paper, opts, 'standard');
+  return illustrationGeometry(paper, opts, 'half');
 }
 
 function splitGeometry(paper) {
   const { w, h } = paper;
   const pad = Math.min(w, h) * 0.055;
-  const photoW = w * 0.46;
+  const photoW = w * 0.42;
   const x = photoW + pad;
   const width = w - x - pad;
-  const monthTop = pad + h * 0.016;
-  const monthH = Math.min(h * 0.1, width * 0.42);
-  const gridY = monthTop + monthH + h * 0.022;
+  const content = { x, y: pad, w: width, h: h - pad * 2 };
+  const month = { x, y: pad, w: width, h: Math.min(h * 0.08, width * 0.26) };
   return {
-    pad, portrait: h >= w, photoW,
+    pad, portrait: h >= w, photoW, content,
     photo: { x: 0, y: 0, w: photoW, h },
-    month: { x, y: monthTop, w: width, h: monthH },
-    grid: { x, y: gridY, w: width, h: h - pad - gridY },
+    month,
+    grid: { x, y: pad + month.h + h * 0.02, w: width, h: content.h - month.h - h * 0.02 },
     topbar: { x, y: pad, w: width, h: Math.min(w, h) * 0.06 }
   };
 }
@@ -405,7 +429,7 @@ function yearlySidebarGeometry(paper) {
 }
 
 function resolveTemplate(layout, opts = {}) {
-  if (layout === 'stack' || layout === 'bleed') return { template: 'illustration', variant: 'standard', legacy: layout };
+  if (layout === 'stack' || layout === 'bleed') return { template: 'illustration', variant: 'half', legacy: layout };
   if (layout === 'split') return { template: 'illustration', variant: 'split', legacy: 'split' };
   if (layout === 'illustration' || layout === 'memo' || layout === 'tracker' || layout === 'yearly') {
     const template = normalizeTemplate(layout);
@@ -420,7 +444,8 @@ function templateGeometry(paper, template, opts = {}) {
   if (tpl === 'illustration') {
     if (variant === 'split') return splitGeometry(paper, opts);
     if (variant === 'frame') return frameGeometry(paper, opts);
-    return stackGeometry(paper, opts);
+    if (variant === 'half') return stackGeometry(paper, opts);
+    return fullGeometry(paper);
   }
   if (tpl === 'memo') return variant === 'monthly' ? memoMonthlyGeometry(paper) : memoJournalGeometry(paper);
   if (tpl === 'tracker') return variant === 'grid' ? trackerGridGeometry(paper) : trackerMatrixGeometry(paper);
@@ -575,7 +600,9 @@ function drawYearMonth(ctx, rect, opts, theme, colorInk, colorMuted, align = 'le
     monthSize *= k; yearSize *= k; eraSize *= k; track *= k; gap1 *= k; gap2 *= k;
     m = measure();
   }
-  const x0 = align === 'right' ? rect.x + rect.w - m.total : rect.x;
+  const x0 = align === 'right'
+    ? rect.x + rect.w - m.total
+    : align === 'center' ? rect.x + (rect.w - m.total) / 2 : rect.x;
 
   setFont(ctx, monthSize, family, style.weight);
   const monthCap = ctx.measureText('M').actualBoundingBoxAscent || monthSize * 0.72;
@@ -644,9 +671,9 @@ function drawYearlyTitle(ctx, rect, opts, theme, align = 'left', hits = null) {
   if (hits) hits.push({ type: 'header', x: x0, y: rect.y, w: total, h: rect.h });
 }
 
-function drawWeekHeader(ctx, rect, labels, opts, theme, cellW, hits = null) {
+function drawWeekHeader(ctx, rect, labels, opts, theme, cellW, hits = null, scale = 1) {
   const style = textStyleFor(opts, 'week');
-  const size = clamp(cellW * 0.115, 1.35, 2.8);
+  const size = clamp(cellW * 0.115, 1.35, 2.8) * scale;
   setFont(ctx, size, style.family, style.weight);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
@@ -668,10 +695,16 @@ function cellLabel(cell, opts, theme) {
   return { text: label.text, color };
 }
 
-function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows, hits = null) {
+function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows, hits = null, scale = 1) {
   const pad = Math.min(cellW, rowH) * 0.08;
-  const daySize = clamp(Math.min(cellW * 0.27, rowH * 0.37), 1.75, 7.8);
-  const labelSize = clamp(Math.min(cellW * 0.105, rowH * 0.15), 0.95, 2.7);
+  const daySize = Math.min(
+    clamp(Math.min(cellW * 0.27, rowH * 0.37), 1.75, 7.8) * scale,
+    cellW * 0.52, rowH * 0.46
+  );
+  const labelSize = Math.min(
+    clamp(Math.min(cellW * 0.105, rowH * 0.15), 0.95, 2.7) * scale,
+    cellW * 0.19, rowH * 0.18
+  );
   const dayStyle = textStyleFor(opts, 'day');
   const labelStyle = textStyleFor(opts, 'label');
 
@@ -723,7 +756,7 @@ function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows, hits = null
   }
 }
 
-function drawCalendarBlock(ctx, rect, data, opts, theme, maxRowHeight = Infinity, hits = null) {
+function drawCalendarBlock(ctx, rect, data, opts, theme, maxRowHeight = Infinity, hits = null, scale = 1) {
   const rows = data.weeks.length;
   const cellW = rect.w / 7;
   const headerH = Math.min(cellW * 0.34, rect.h * 0.12);
@@ -731,8 +764,8 @@ function drawCalendarBlock(ctx, rect, data, opts, theme, maxRowHeight = Infinity
   if (Number.isFinite(maxRowHeight)) rowH = Math.min(rowH, maxRowHeight);
   const usedH = headerH + rowH * rows;
 
-  drawWeekHeader(ctx, { x: rect.x, y: rect.y, w: rect.w, h: headerH }, data.weekdayLabels, opts, theme, cellW, hits);
-  drawCells(ctx, { x: rect.x, y: rect.y + headerH, w: rect.w, h: rowH * rows }, data.weeks.flat(), opts, theme, cellW, rowH, rows, hits);
+  drawWeekHeader(ctx, { x: rect.x, y: rect.y, w: rect.w, h: headerH }, data.weekdayLabels, opts, theme, cellW, hits, scale);
+  drawCells(ctx, { x: rect.x, y: rect.y + headerH, w: rect.w, h: rowH * rows }, data.weeks.flat(), opts, theme, cellW, rowH, rows, hits, scale);
 
   return usedH;
 }
@@ -1033,6 +1066,23 @@ function drawHeaderWord(ctx, rect, text, opts, theme, align = 'left', hits = nul
 }
 
 function drawIllustration(ctx, paper, g, opts, theme, variant, hits) {
+  if (variant === 'standard') {
+    drawPhoto(ctx, g.photo, opts, theme, 0);
+    drawPhotoOverlay(ctx, g.photo, opts, theme, 'top-right');
+    const radius = clamp(paper.w * 0.025, 3.5, 7);
+    ctx.save();
+    ctx.shadowColor = 'rgba(30, 30, 20, 0.22)';
+    ctx.shadowBlur = paper.w * 0.025;
+    ctx.shadowOffsetY = paper.h * 0.004;
+    ctx.fillStyle = '#ffffff';
+    roundRect(ctx, g.panel.x, g.panel.y, g.panel.w, g.panel.h, radius);
+    ctx.fill();
+    ctx.restore();
+    drawYearMonth(ctx, g.month, opts, theme, theme.ink, theme.muted, 'center', hits);
+    const data = buildRegionalMonth(opts.year, opts.month, monthOptions(opts));
+    drawCalendarBlock(ctx, g.grid, data, opts, theme, Infinity, hits, 1.3);
+    return;
+  }
   drawPhoto(ctx, g.photo, opts, theme, variant === 'frame' ? 0.6 : 0, variant === 'frame');
   drawPhotoOverlay(ctx, g.photo, opts, theme, 'top-right');
   if (opts.showPhotoHandle && opts.photo && opts.photo.image) drawPhotoHandle(ctx, g.photo, theme);
@@ -1049,11 +1099,25 @@ function drawIllustrationSplit(ctx, paper, g, opts, theme, hits) {
   bottomGrad.addColorStop(0, 'rgba(0,0,0,0)');
   bottomGrad.addColorStop(1, 'rgba(0,0,0,0.42)');
   ctx.fillStyle = bottomGrad;
-  ctx.fillRect(0, paper.h * 0.82, paper.w * 0.46, paper.h * 0.18);
+  ctx.fillRect(0, paper.h * 0.82, g.photo.w, paper.h * 0.18);
   drawPhotoOverlay(ctx, g.photo, opts, theme, 'bottom-left');
-  drawYearMonth(ctx, g.month, opts, theme, theme.ink, theme.muted, 'left', hits);
+
   const data = buildRegionalMonth(opts.year, opts.month, monthOptions(opts));
-  drawCalendarBlock(ctx, g.grid, data, opts, theme, Infinity, hits);
+  const rows = data.weeks.length;
+  const content = g.content;
+  const cellW = content.w / 7;
+  const weekH = Math.min(cellW * 0.34, content.h * 0.1);
+  const rowH = clamp(cellW * 1.08, 9.5, 18);
+  const gridH = weekH + rowH * rows;
+  const monthH = Math.min(content.h * 0.08, content.w * 0.12);
+  const gap = Math.max(3, paper.h * 0.02);
+  const totalH = monthH + gap + gridH;
+  const top = content.y + Math.max(0, (content.h - totalH) / 2);
+  const month = { x: content.x, y: top, w: content.w, h: monthH };
+  const grid = { x: content.x, y: top + monthH + gap, w: content.w, h: gridH };
+
+  drawYearMonth(ctx, month, opts, theme, theme.ink, theme.muted, 'left', hits);
+  drawCalendarBlock(ctx, grid, data, opts, theme, rowH, hits, 1.5);
 }
 
 function drawMemo(ctx, g, opts, theme, variant, hits) {
