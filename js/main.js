@@ -217,6 +217,7 @@ function loadAppState() {
   const regionDefault = regionDefaults(region);
   const pickBool = (key) => (typeof saved[key] === 'boolean' ? saved[key] : regionDefault[key]);
   const uiLocale = normalizeUiLocale(saved.uiLocale || region);
+  const savedVersion = Number(saved.version) || 0;
   const state = {
     year: year >= 1900 && year <= 2200 ? year : d.year,
     month: month >= 1 && month <= 12 ? month : d.month,
@@ -244,6 +245,17 @@ function loadAppState() {
     photoFrames: normalizePhotoFrames(saved.photoFrames),
     dateFrames: normalizeDateFrames(saved.dateFrames)
   };
+  // v3：半幅默认铺满宽度，清掉旧版本遗留的宽度覆盖
+  if (savedVersion < 3) {
+    for (let m = 1; m <= 12; m++) {
+      const tpl = state.templates[m];
+      if (!tpl || tpl.template !== 'illustration' || tpl.variant !== 'half') continue;
+      const frame = state.photoFrames[m];
+      if (!frame || frame.w == null) continue;
+      delete frame.w;
+      if (!Object.keys(frame).length) delete state.photoFrames[m];
+    }
+  }
   return state;
 }
 
@@ -274,7 +286,7 @@ function makeId() {
 
 function settingsPayload() {
   return {
-    version: 2,
+    version: 3,
     year: state.year,
     month: state.month,
     size: state.size,
@@ -512,6 +524,22 @@ function photoFrameFor(month) {
   if (Number.isFinite(h) && h > 0) out.h = h;
   if (Number.isFinite(w) && w > 0) out.w = w;
   return Object.keys(out).length ? out : null;
+}
+
+function clearPhotoWidthOverride(month) {
+  const raw = (state.photoFrames || {})[month];
+  if (!raw) return;
+  if (typeof raw === 'number' || typeof raw === 'string') {
+    const h = Number(raw);
+    if (Number.isFinite(h) && h > 0) state.photoFrames[month] = { h };
+    else delete state.photoFrames[month];
+    return;
+  }
+  if (typeof raw !== 'object' || raw.w == null) return;
+  const next = { ...raw };
+  delete next.w;
+  if (Object.keys(next).length) state.photoFrames[month] = next;
+  else delete state.photoFrames[month];
 }
 
 function dateFrameFor(month) {
@@ -1688,7 +1716,60 @@ function bindCrop() {
     canvas.style.cursor = 'grabbing';
   });
 
+  const endPointer = (e) => {
+    if (!e || !pointers.has(e.pointerId)) return;
+    pointers.delete(e.pointerId);
+    if (dragMode === 'resize' || dragMode === 'date-resize') {
+      if (pointers.size === 0) {
+        if (gestureBefore) commitUndo(gestureBefore);
+        gestureBefore = null;
+        dragMode = null;
+        resizeKind = null;
+        resizeInfo = null;
+        dateResizeKind = null;
+        dateResizeInfo = null;
+        lastPoint = null;
+        renderPhotoUISoon();
+        canvas.style.cursor = '';
+      }
+      return;
+    }
+    if (pointers.size < 2) pinch = null;
+    if (pointers.size === 1) {
+      const remaining = [...pointers.values()][0];
+      lastPoint = { x: remaining.x, y: remaining.y };
+    } else if (pointers.size === 0) {
+      if (gestureBefore) commitUndo(gestureBefore);
+      gestureBefore = null;
+      dragMode = null;
+      lastPoint = null;
+      canvas.style.cursor = '';
+    }
+  };
+  // 监听 window：拖拽中鼠标移出画布/页面后松开，也能结束拖拽
+  window.addEventListener('pointerup', endPointer, true);
+  window.addEventListener('pointercancel', endPointer, true);
+  window.addEventListener('blur', () => {
+    if (!pointers.size && !dragMode) return;
+    pointers.clear();
+    if (gestureBefore) commitUndo(gestureBefore);
+    gestureBefore = null;
+    dragMode = null;
+    resizeKind = null;
+    resizeInfo = null;
+    dateResizeKind = null;
+    dateResizeInfo = null;
+    lastPoint = null;
+    pinch = null;
+    renderPhotoUISoon();
+    canvas.style.cursor = '';
+  });
+
   canvas.addEventListener('pointermove', (e) => {
+    // 鼠标已经松开但没收到 pointerup（例如在页面外松开）：立即结束拖拽，避免悬停继续改尺寸
+    if (dragMode && e.pointerType === 'mouse' && (e.buttons & 1) === 0 && pointers.has(e.pointerId)) {
+      endPointer(e);
+    }
     if (!pointers.has(e.pointerId)) {
       if (e.pointerType === 'mouse') {
         const dateResizeMode = hitDateResizeHandle(e);
@@ -1769,37 +1850,6 @@ function bindCrop() {
     void prev;
   });
 
-  const endPointer = (e) => {
-    pointers.delete(e.pointerId);
-    if (dragMode === 'resize' || dragMode === 'date-resize') {
-      if (pointers.size === 0) {
-        if (gestureBefore) commitUndo(gestureBefore);
-        gestureBefore = null;
-        dragMode = null;
-        resizeKind = null;
-        resizeInfo = null;
-        dateResizeKind = null;
-        dateResizeInfo = null;
-        lastPoint = null;
-        renderPhotoUISoon();
-        canvas.style.cursor = '';
-      }
-      return;
-    }
-    if (pointers.size < 2) pinch = null;
-    if (pointers.size === 1) {
-      const remaining = [...pointers.values()][0];
-      lastPoint = { x: remaining.x, y: remaining.y };
-    } else if (pointers.size === 0) {
-      if (gestureBefore) commitUndo(gestureBefore);
-      gestureBefore = null;
-      dragMode = null;
-      lastPoint = null;
-      canvas.style.cursor = '';
-    }
-  };
-  canvas.addEventListener('pointerup', endPointer);
-  canvas.addEventListener('pointercancel', endPointer);
 
   canvas.addEventListener('wheel', (e) => {
     const current = photoFor(state.month);
@@ -2510,8 +2560,11 @@ function bindOptions() {
       const btn = e.target.closest('[data-variant]');
       if (!btn) return;
       recordChange(() => {
-        const tpl = templateFor(state.month).template;
-        state.templates[state.month] = { template: tpl, variant: normalizeVariant(tpl, btn.dataset.variant) };
+        const current = templateFor(state.month);
+        const tpl = current.template;
+        const nextVariant = normalizeVariant(tpl, btn.dataset.variant);
+        state.templates[state.month] = { template: tpl, variant: nextVariant };
+        if (nextVariant === 'half' && current.variant !== 'half') clearPhotoWidthOverride(state.month);
         photoSelected = false;
         dateSelected = false;
         showTextSelection = false;
@@ -2529,6 +2582,7 @@ function bindOptions() {
         const active = templateFor(state.month);
         for (let m = 1; m <= 12; m++) {
           state.templates[m] = { template: active.template, variant: active.variant };
+          if (active.template === 'illustration' && active.variant === 'half') clearPhotoWidthOverride(m);
         }
         persist();
         syncControls();

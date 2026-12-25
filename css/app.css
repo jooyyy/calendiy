@@ -1090,24 +1090,23 @@ html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: n
 .panel .credits-fold { margin-top: 2px; }
 .panel .credits-fold-body { box-shadow: none; }
 
-/* 排版页：整屏三栏，无页面头尾 */
-.editor-main { display: flex; min-height: 100dvh; padding: 16px 20px; }
-.editor-shell { width: 100%; max-width: 1560px; margin: 0 auto; display: flex; }
+/* 排版页：贴边整屏三栏，无外框、无页面滚动；左右栏各自内部滚动，导出/打印固定底部 */
+body.editor-page { height: 100dvh; overflow: hidden; }
+.editor-main { display: flex; min-height: 100dvh; padding: 0; }
+.editor-shell { width: 100%; max-width: none; margin: 0; display: flex; }
 .editor-page .workspace {
-  width: 100%; height: auto; min-height: calc(100dvh - 32px); max-height: none;
-  overflow: clip;
+  width: 100%; height: 100dvh; min-height: 0; max-height: none;
+  border: 0; border-radius: 0; box-shadow: none; overflow: hidden;
 }
-.editor-page .panel { height: auto; min-height: 0; }
-.editor-page .panel-scroll { flex: none; min-height: 0; overflow: visible; padding-bottom: 26px; }
+.editor-page .panel { height: 100%; min-height: 0; }
+.editor-page .panel-scroll { flex: 1; min-height: 0; overflow-y: auto; padding-bottom: 26px; overscroll-behavior: contain; }
 .editor-page .stage-col {
-  position: sticky; top: 16px; align-self: start;
-  height: calc(100dvh - 32px); min-height: 0;
+  position: static; height: 100%; min-height: 0;
 }
 .editor-page .stage { min-height: 0; }
 .editor-page .stage-bar { padding-top: 12px; padding-bottom: 12px; }
 .editor-page .page-rail {
-  position: sticky; top: 16px; align-self: start;
-  height: calc(100dvh - 32px); min-height: 0;
+  position: static; height: 100%; min-height: 0;
 }
 
 .panel-scroll { flex: 1; min-height: 0; }
@@ -1138,21 +1137,22 @@ html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: n
 .export-format:hover { border-color: var(--olive-dark); background: var(--olive-soft); }
 
 @media (max-width: 1180px) {
-  .editor-main { padding: 12px 14px; }
-  .editor-page .workspace { grid-template-columns: 286px minmax(0, 1fr) 184px; height: auto; min-height: calc(100dvh - 24px); }
-  .editor-page .stage-col, .editor-page .page-rail { top: 12px; height: calc(100dvh - 24px); }
+  .editor-main { padding: 0; }
+  .editor-page .workspace { grid-template-columns: 286px minmax(0, 1fr) 184px; height: 100dvh; min-height: 0; }
+  .editor-page .stage-col, .editor-page .page-rail { height: 100%; }
   .editor-page .thumbs { padding-left: 11px; padding-right: 11px; }
   .rail-head { padding-left: 12px; padding-right: 12px; }
   .rail-hint { padding-left: 12px; padding-right: 12px; }
 }
 
 @media (max-width: 940px) {
+  body.editor-page { height: auto; overflow: auto; }
   .editor-main { display: block; min-height: 0; padding: 0; }
   .editor-shell { display: block; }
   .editor-page .workspace {
     grid-template-columns: 1fr; height: auto; min-height: 0; max-height: none;
     border-left: 0; border-right: 0; border-top: 0;
-    border-radius: 0 0 18px 18px;
+    border-radius: 0;
   }
   .editor-page .stage-col { order: 1; position: static; height: auto; }
   .editor-page .stage { min-height: 420px; }
