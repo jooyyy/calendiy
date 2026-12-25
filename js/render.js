@@ -16,7 +16,7 @@ export const THEMES = {
     paper: '#ffffff', paper2: '#f4f4f2', ink: '#34362c', ink2: '#4b4d40',
     muted: '#7f7c6c', line: 'rgba(52,54,44,0.16)', lineStrong: 'rgba(52,54,44,0.34)',
     accent: '#a56f55', accentSoft: '#efdfd4', accentText: '#8a5942',
-    photoBg: '#e9e7e2', photoBgLine: 'rgba(52,54,44,0.18)'
+    photoBg: 'rgba(52,54,44,0.028)', photoBgLine: 'rgba(52,54,44,0.18)'
   }
 };
 
@@ -482,7 +482,7 @@ function drawPlaceholderIcon(ctx, cx, cy, size, theme) {
   const y = cy - h / 2;
   ctx.save();
   ctx.strokeStyle = theme.muted;
-  ctx.lineWidth = Math.max(0.28, size * 0.045);
+  ctx.lineWidth = Math.max(0.16, size * 0.028);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   roundRect(ctx, x, y, w, h, size * 0.1);
@@ -520,19 +520,21 @@ function drawPhoto(ctx, rect, opts, theme, radius = 0, border = false) {
     ctx.fillRect(rect.x, rect.y, rect.w, rect.h);
     if (opts.showPlaceholderHint) {
       const minSide = Math.min(rect.w, rect.h);
-      const iconSize = clamp(minSide * 0.24, 7, 26);
+      const iconSize = clamp(minSide * 0.095, 4.4, 9);
+      const iconH = iconSize * 0.78;
       const text = opts.placeholderText || '点击上传图片';
-      const fontSize = clamp(minSide * 0.07, 2.1, 4.4);
-      const labelStyle = textStyleFor(opts, 'label');
+      const fontSize = clamp(minSide * 0.062, 2.2, 4);
       const fitted = fitText(ctx, text, rect.w * 0.8, fontSize, fontSize * 0.65, SANS_CN, '400');
-      const totalH = iconSize * 0.78 + fontSize * 1.5;
+      const gap = Math.max(1.8, fontSize * 0.8);
+      const totalH = iconH + gap + fitted.size;
       const top = rect.y + (rect.h - totalH) / 2;
-      drawPlaceholderIcon(ctx, rect.x + rect.w / 2, top + iconSize * 0.39, iconSize, theme);
+      const cx = rect.x + rect.w / 2;
+      drawPlaceholderIcon(ctx, cx, top + iconH / 2, iconSize, theme);
       setFont(ctx, fitted.size, SANS_CN, '400');
       ctx.fillStyle = theme.muted;
       ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillText(fitted.text, rect.x + rect.w / 2, top + iconSize * 0.78 + fontSize * 1.2);
+      ctx.textBaseline = 'top';
+      ctx.fillText(fitted.text, cx, top + iconH + gap);
     }
   }
   ctx.restore();
@@ -1223,7 +1225,7 @@ export function renderPhotoThumb(canvas, { photo, crop, width = 200, height = 13
     const src = coverSourceRect(image.naturalWidth, image.naturalHeight, width, height, crop);
     ctx.drawImage(image, src.sx, src.sy, src.sw, src.sh, 0, 0, width, height);
   } else {
-    ctx.fillStyle = '#e9e7e2';
+    ctx.fillStyle = 'rgba(52,54,44,0.028)';
     ctx.fillRect(0, 0, width, height);
   }
   ctx.restore();
