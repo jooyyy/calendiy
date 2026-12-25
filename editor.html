@@ -207,13 +207,16 @@
         </aside>
 
         <div class="stage-col">
-          <div class="stage-bar">
-            <div class="month-nav">
-              <button class="icon-btn" id="prevMonth" type="button" aria-label="上一个月" data-i18n-aria-label="stage.prevMonth">‹</button>
-              <div class="stage-title"><strong id="stageMonth">一月</strong><span id="stageYear">2027</span></div>
-              <button class="icon-btn" id="nextMonth" type="button" aria-label="下一个月" data-i18n-aria-label="stage.nextMonth">›</button>
+          <div class="stage-toolbar" id="stageToolbar" hidden>
+            <div class="zoom-control">
+              <input type="range" id="zoomRange" min="100" max="400" value="100" step="1" aria-label="照片缩放" data-i18n-aria-label="stage.zoom">
+              <output id="zoomValue">100%</output>
+              <button class="text-btn" id="zoomReset" type="button" data-i18n="stage.zoomReset">复位</button>
             </div>
-            <div class="stage-meta"><span id="pageIndicator">01 / 12</span><span class="stage-size" id="stageSize">A4 竖版</span></div>
+            <div class="stage-photo-actions" id="stagePhotoActions" hidden>
+              <button class="text-btn" id="stageReplacePhoto" type="button" data-i18n="stage.photoReplace">更换照片</button>
+              <button class="text-btn" id="stageDeletePhoto" type="button" data-i18n="stage.photoDelete">移除照片</button>
+            </div>
           </div>
 
           <div class="stage" id="stage">
@@ -221,20 +224,6 @@
               <canvas id="preview" width="1200" height="1697" role="img" aria-label="日历预览：一月"></canvas>
             </div>
             <div class="drop-hint" id="dropHint" aria-hidden="true"><span data-i18n="stage.drop">松开，放进这个月</span></div>
-          </div>
-
-          <div class="stage-foot">
-            <label class="zoom-control" for="zoomRange">
-              <span data-i18n="stage.zoom">照片缩放</span>
-              <input type="range" id="zoomRange" min="100" max="400" value="100" step="1">
-              <output id="zoomValue">100%</output>
-              <button class="text-btn" id="zoomReset" type="button" data-i18n="stage.zoomReset">复位</button>
-            </label>
-            <span class="stage-hint" id="cropHint">拖动照片调整可视区域</span>
-            <div class="stage-photo-actions" id="stagePhotoActions" hidden>
-              <button class="text-btn" id="stageReplacePhoto" type="button" data-i18n="stage.photoReplace">更换照片</button>
-              <button class="text-btn" id="stageDeletePhoto" type="button" data-i18n="stage.photoDelete">移除照片</button>
-            </div>
           </div>
         </div>
 

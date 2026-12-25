@@ -623,24 +623,23 @@ function renderPreview() {
   previewHits = result && Array.isArray(result.hits) ? result.hits : [];
   const monthLabel = monthDisplay(state.region, state.month);
   canvas.setAttribute('aria-label', uiText('stage.previewAria', { month: `${state.year} ${monthLabel}` }));
-  const cropHint = $('#cropHint');
-  if (cropHint) {
-    const mod = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || '') ? '⌘Z' : 'Ctrl+Z';
-    const baseKey = hasPhoto ? 'stage.cropHint' : 'stage.noPhotoHint';
-    cropHint.textContent = hasPhoto ? `${uiText(baseKey)} · ${mod}` : uiText(baseKey);
-  }
   updateStagePhotoActions();
-  syncStageBar();
   updateQuality();
   updateZoomUI();
   scheduleThumbsRender();
 }
 
 function updateStagePhotoActions() {
+  const bar = $('#stageToolbar');
   const box = $('#stagePhotoActions');
-  if (!box) return;
-  const has = Boolean(photos[state.month]);
-  box.hidden = !has;
+  const photo = photoFor(state.month);
+  const has = Boolean(photo && photo.image);
+  if (bar) {
+    const visibilityChanged = bar.hidden === has;
+    bar.hidden = !has;
+    if (visibilityChanged) requestAnimationFrame(fitStage);
+  }
+  if (box) box.hidden = !has;
 }
 
 
@@ -662,16 +661,6 @@ function loadTextFonts() {
     if (seq !== fontLoadSeq) return;
     renderPreview();
   });
-}
-
-function syncStageBar() {
-  $('#stageMonth').textContent = monthDisplay(state.region, state.month);
-  $('#stageYear').textContent = String(state.year);
-  $('#pageIndicator').textContent = `${pad2(state.month)} / 12`;
-  const orient = uiText(state.orientation === 'landscape' ? 'orientation.landscape' : 'orientation.portrait');
-  const sizeKey = state.size === 'r7' ? 'size.r7' : state.size === 'r6' ? 'size.r6' : null;
-  const sizeName = sizeKey ? uiText(sizeKey) : SIZES[state.size].label;
-  $('#stageSize').textContent = `${sizeName} ${orient}`;
 }
 
 function fitStage() {
@@ -961,7 +950,6 @@ function syncControls() {
   if (kdCount) kdCount.textContent = uiText('keydates.count', { n: state.keydates.length });
   const zoomRange = $('#zoomRange');
   if (zoomRange) zoomRange.disabled = !(photoFor(state.month) && photoFor(state.month).image);
-  syncStageBar();
   updateZoomUI();
 }
 
@@ -2711,32 +2699,6 @@ function bindCalendarControls() {
       });
     });
   }
-  $('#prevMonth').addEventListener('click', () => {
-    if (state.month === 1) {
-      state.year = Math.max(1900, state.year - 1);
-      state.month = 12;
-    } else {
-      state.month -= 1;
-    }
-    persist();
-    syncControls();
-    renderKdList();
-    renderPreviewSoon();
-    renderPhotoUISoon();
-  });
-  $('#nextMonth').addEventListener('click', () => {
-    if (state.month === 12) {
-      state.year = Math.min(2200, state.year + 1);
-      state.month = 1;
-    } else {
-      state.month += 1;
-    }
-    persist();
-    syncControls();
-    renderKdList();
-    renderPreviewSoon();
-    renderPhotoUISoon();
-  });
   $('#titleText').addEventListener('input', (e) => {
     const before = captureSnapshot();
     state.titleText = e.target.value.slice(0, 40);
