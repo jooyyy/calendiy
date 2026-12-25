@@ -623,8 +623,6 @@ function renderPreview() {
   previewHits = result && Array.isArray(result.hits) ? result.hits : [];
   const monthLabel = monthDisplay(state.region, state.month);
   canvas.setAttribute('aria-label', uiText('stage.previewAria', { month: `${state.year} ${monthLabel}` }));
-  const mobileMonth = $('#mobileMonthLabel');
-  if (mobileMonth) mobileMonth.textContent = `${state.year} · ${monthLabel}`;
   updateStagePhotoActions();
   updateQuality();
   updateZoomUI();

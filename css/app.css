@@ -1157,34 +1157,33 @@ body.editor-page { height: 100dvh; overflow: hidden; }
     --editor-mobile-bar-h: calc(54px + env(safe-area-inset-top, 0px));
     height: 100dvh; overflow: hidden;
   }
-  .editor-main { display: flex; flex-direction: column; height: 100dvh; min-height: 0; padding: 0; }
-  .editor-shell { display: block; flex: none; height: calc(100dvh - var(--editor-mobile-bar-h)); min-height: 0; }
+  .editor-main {
+    display: flex; flex-direction: column; position: relative;
+    height: 100dvh; min-height: 0; padding: 0;
+  }
+  .editor-shell { display: block; flex: none; height: 100dvh; min-height: 0; }
 
   .editor-mobile-bar {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
-    flex: none; height: var(--editor-mobile-bar-h);
-    padding: env(safe-area-inset-top, 0px) 12px 0;
-    background: var(--white); border-bottom: 2px dashed var(--line);
-    position: relative; z-index: 30;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+    position: absolute; top: 0; left: 0; right: 0; z-index: 30;
+    padding: calc(env(safe-area-inset-top, 0px) + 10px) 12px 0;
+    background: transparent; border: 0; pointer-events: none;
   }
   .editor-mobile-btn {
-    display: inline-flex; align-items: center; gap: 6px; flex: none;
-    min-height: 38px; padding: 0 11px;
-    border: 1.5px solid var(--line-strong); border-radius: 10px 12px 10px 13px;
-    background: var(--card); color: var(--ink);
-    font-family: var(--hand); font-size: 16px; line-height: 1;
-    box-shadow: 2px 2px 0 rgba(125, 128, 88, .18);
-    touch-action: manipulation;
+    display: grid; place-items: center; flex: none;
+    width: 42px; height: 42px; padding: 0;
+    border: 0; border-radius: 13px;
+    background: var(--white); color: var(--ink);
+    box-shadow: 2px 2px 0 rgba(125, 128, 88, .22), 0 6px 16px rgba(52, 54, 44, .18);
+    pointer-events: auto; touch-action: manipulation;
   }
   .editor-mobile-btn svg {
-    width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor;
+    width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor;
     stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
   }
-  .editor-mobile-btn:active { transform: translate(1px, 1px); box-shadow: none; }
-  .editor-mobile-title {
-    flex: 1; min-width: 0; text-align: center;
-    font-family: var(--hand); font-size: 17px; color: var(--ink-2);
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  .editor-mobile-btn:active {
+    transform: translate(1px, 1px);
+    box-shadow: 1px 1px 0 rgba(125, 128, 88, .22), 0 2px 6px rgba(52, 54, 44, .14);
   }
 
   .editor-page .workspace {
@@ -1192,6 +1191,7 @@ body.editor-page { height: 100dvh; overflow: hidden; }
     border: 0; border-radius: 0; overflow: hidden;
   }
   .editor-page .stage-col { order: 0; position: static; height: 100%; min-height: 0; }
+  .editor-page .stage-toolbar { padding-top: calc(env(safe-area-inset-top, 0px) + 62px); }
   .editor-page .stage { min-height: 0; }
 
   .drawer-backdrop {
