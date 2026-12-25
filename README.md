@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/logo.svg" width="72" alt="calendiy logo">
+  <img src="assets/logo.png" width="72" alt="calendiy logo">
   <h1>calendiy</h1>
   <p>把自己的照片做成一份可以打印的日历。</p>
   <p>
