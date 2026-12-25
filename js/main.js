@@ -17,7 +17,6 @@ import {
 } from './store.js';
 import { VoiceInput, isSpeechSupported, speechErrorMessage } from './voice.js';
 import { preparePrint, clearPrintPages, downloadCanvasPNG, pngFilename } from './export.js';
-import { loadCredits } from './credits.js';
 import { regionDefaults, monthDisplay } from './regions.js';
 import { applyI18n, t } from './i18n.js';
 import { TEMPLATE_KEYS, TEMPLATES, normalizeTemplate, normalizeVariant, templateVariants } from './templates.js';
@@ -3193,7 +3192,6 @@ async function init() {
   window.addEventListener('beforeunload', () => saveSettings(settingsPayload()));
 
   loadTextFonts();
-  loadCredits();
 
   try {
     await loadSamples();

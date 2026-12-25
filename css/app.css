@@ -338,7 +338,7 @@ p { margin: 0; }
 }
 .tabs {
   display: grid; grid-template-columns: repeat(2, 1fr); gap: 4px;
-  padding: 10px; border-bottom: 2px dashed var(--line); flex: none;
+  padding: 10px; flex: none;
 }
 .tab {
   border: 0; background: transparent; border-radius: 10px 12px 9px 13px;
@@ -358,7 +358,6 @@ p { margin: 0; }
   margin-bottom: 10px; font-family: var(--hand); font-size: 16px; font-weight: 600; letter-spacing: .02em;
 }
 .field-label small { font-family: var(--sans); font-weight: 400; font-size: 11.5px; color: var(--muted); }
-.rule { border: 0; border-top: 2px dashed var(--line); margin: 26px 0; }
 .hint { margin-top: 12px; font-size: 12.5px; line-height: 1.6; color: var(--muted); }
 .privacy-hint { color: var(--accent-text); }
 .text-input {
@@ -514,7 +513,7 @@ select.text-input { appearance: none; background-image: linear-gradient(45deg, t
 .year-stepper { display: flex; align-items: center; gap: 12px; }
 .year-stepper strong { font-family: var(--serif); font-size: 30px; font-weight: 400; line-height: 1; min-width: 74px; text-align: center; }
 .year-stepper .icon-btn { width: 34px; height: 34px; }
-.toggle-field { border-top: 2px dashed var(--line); border-bottom: 2px dashed var(--line); padding: 6px 0; margin: 22px 0; }
+.toggle-field { padding: 6px 0; margin: 22px 0; }
 .toggle-row {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
   padding: 8px 0; position: relative; cursor: pointer;
@@ -572,7 +571,7 @@ select.text-input { appearance: none; background-image: linear-gradient(45deg, t
 }
 .stage-toolbar {
   display: flex; align-items: center; justify-content: space-between; gap: 16px;
-  padding: 11px 20px; border-bottom: 2px dashed rgba(247, 242, 228, .28); flex: none;
+  padding: 11px 20px; flex: none;
   background: rgba(52, 54, 44, .08);
   font-size: 11px; color: var(--dark-muted);
 }
@@ -611,7 +610,7 @@ select.text-input { appearance: none; background-image: linear-gradient(45deg, t
 }
 .rail-head {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-  padding: 16px 16px 10px; border-bottom: 2px dashed var(--line); flex: none;
+  padding: 16px 16px 10px; flex: none;
 }
 .rail-head h2 { font-family: var(--hand); font-size: 22px; font-weight: 400; line-height: 1.1; }
 .rail-head span { font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: .04em; }
@@ -1051,27 +1050,6 @@ html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: n
 .home-cta { display: flex; justify-content: center; }
 .btn-customize { min-width: 156px; min-height: 52px; padding: 0 36px; font-size: 18px; }
 
-/* 署名折叠：首页固定在角落，排版页放在「日历」设置里 */
-.credits-fold { font-size: 11px; color: var(--muted); }
-.credits-fold summary {
-  cursor: pointer; list-style: none; font-family: var(--sans); font-size: 11px;
-  color: var(--muted); user-select: none;
-}
-.credits-fold summary::-webkit-details-marker { display: none; }
-.credits-fold summary::after { content: " +"; }
-.credits-fold[open] summary::after { content: " −"; }
-.credits-fold-body {
-  margin-top: 8px; padding: 10px 12px;
-  background: var(--card); border: 1.5px dashed var(--line);
-  border-radius: 8px 10px 9px 11px; box-shadow: 2px 2px 0 rgba(52, 54, 44, .10);
-}
-.credits-fold-body p { margin: 0 0 6px; line-height: 1.5; }
-.credits-fold-body ul {
-  margin: 0 0 8px; padding: 0; list-style: none;
-  display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 10px;
-}
-.credits-fold-body li { margin: 0; }
-.credits-fold-body .fine { margin-bottom: 0; color: var(--muted); }
 .home-github {
   position: fixed; right: 16px; bottom: 14px; z-index: 40;
   width: 38px; height: 38px; display: grid; place-items: center;
@@ -1083,8 +1061,6 @@ html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: n
 .home-github:hover, .home-github:focus-visible {
   color: #fff; background: var(--ink); transform: translateY(-2px);
 }
-.panel .credits-fold { margin-top: 2px; }
-.panel .credits-fold-body { box-shadow: none; }
 
 /* 移动端：编辑页顶部控制条与左右抽屉 */
 .editor-mobile-bar,
@@ -1119,7 +1095,7 @@ body.editor-page { height: 100dvh; overflow: hidden; }
 .panel-scroll { flex: 1; min-height: 0; }
 .panel-actions {
   flex: none; display: flex; flex-direction: column; gap: 8px;
-  padding: 12px 14px 14px; border-top: 2px dashed var(--line); background: var(--white);
+  padding: 12px 14px 14px; background: var(--white);
 }
 .panel-export { display: grid; grid-template-columns: 1fr 1.15fr; gap: 8px; }
 .panel-export .btn { width: 100%; min-height: 40px; padding: 0 10px; font-size: 14px; }
@@ -1233,7 +1209,7 @@ body.editor-page { height: 100dvh; overflow: hidden; }
 
   .editor-page .drawer-head {
     display: flex; align-items: center; justify-content: space-between; gap: 10px;
-    flex: none; padding: 14px 14px 10px; border-bottom: 2px dashed var(--line);
+    flex: none; padding: 14px 14px 10px;
   }
   .drawer-title { font-family: var(--hand); font-size: 20px; color: var(--ink); }
   .editor-page .drawer-close {
