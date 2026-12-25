@@ -18,8 +18,8 @@ import {
 import { VoiceInput, isSpeechSupported, speechErrorMessage } from './voice.js';
 import { preparePrint, clearPrintPages, downloadCanvasPNG, pngFilename } from './export.js';
 import { loadCredits } from './credits.js';
-import { getRegion, regionDefaults, normalizeRegion, regionOptions, monthDisplay } from './regions.js';
-import { applyI18n, t, normalizeUiLocale, uiLocaleList, REGIONS_LABELS } from './i18n.js';
+import { regionDefaults, monthDisplay } from './regions.js';
+import { applyI18n, t } from './i18n.js';
 import { TEMPLATE_KEYS, TEMPLATES, normalizeTemplate, normalizeVariant, templateVariants } from './templates.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -45,7 +45,6 @@ function defaultSettings() {
     size: 'a4',
     orientation: 'portrait',
     region: 'zh-CN',
-    uiLocale: 'zh-CN',
     templates: {},
     theme: 'paper',
     textStyles: normalizeTextStyles(null, 'lazy'),
@@ -53,9 +52,7 @@ function defaultSettings() {
     showLunar: true,
     showSolarTerm: true,
     showHolidays: true,
-    showRokuyo: false,
     colorWeekend: true,
-    showMonthEnglish: true,
     showTopTitle: true,
     showFooter: true,
     titleText: '',
@@ -118,7 +115,7 @@ function canResizePhoto(month = state.month) {
 }
 
 function uiText(key, vars) {
-  return t(key, vars, state.uiLocale);
+  return t(key, vars);
 }
 
 function normalizeKeydate(raw) {
@@ -213,10 +210,9 @@ function loadAppState() {
   const year = Number(saved.year);
   const month = Number(saved.month);
   const legacyFont = saved.fontChoice !== undefined && FONT_KEYS.includes(saved.font) ? saved.font : 'lazy';
-  const region = normalizeRegion(saved.region || 'zh-CN');
+  const region = 'zh-CN';
   const regionDefault = regionDefaults(region);
   const pickBool = (key) => (typeof saved[key] === 'boolean' ? saved[key] : regionDefault[key]);
-  const uiLocale = normalizeUiLocale(saved.uiLocale || region);
   const savedVersion = Number(saved.version) || 0;
   const state = {
     year: year >= 1900 && year <= 2200 ? year : d.year,
@@ -224,7 +220,6 @@ function loadAppState() {
     size: pickEnum('size', Object.keys(SIZES)),
     orientation: pickEnum('orientation', ['portrait', 'landscape']),
     region,
-    uiLocale,
     templates: normalizeTemplates(saved.templates, saved),
     theme: 'paper',
     textStyles: normalizeTextStyles(saved.textStyles, legacyFont),
@@ -232,9 +227,7 @@ function loadAppState() {
     showLunar: pickBool('showLunar'),
     showSolarTerm: pickBool('showSolarTerm'),
     showHolidays: pickBool('showHolidays'),
-    showRokuyo: pickBool('showRokuyo'),
     colorWeekend: pickBool('colorWeekend'),
-    showMonthEnglish: saved.showMonthEnglish !== false,
     showTopTitle: saved.showTopTitle !== false,
     showFooter: saved.showFooter !== false,
     titleText: typeof saved.titleText === 'string' ? saved.titleText.slice(0, 40) : '',
@@ -292,7 +285,6 @@ function settingsPayload() {
     size: state.size,
     orientation: state.orientation,
     region: state.region,
-    uiLocale: state.uiLocale,
     templates: state.templates,
     theme: state.theme,
     textStyles: state.textStyles,
@@ -300,9 +292,7 @@ function settingsPayload() {
     showLunar: state.showLunar,
     showSolarTerm: state.showSolarTerm,
     showHolidays: state.showHolidays,
-    showRokuyo: state.showRokuyo,
     colorWeekend: state.colorWeekend,
-    showMonthEnglish: state.showMonthEnglish,
     showTopTitle: state.showTopTitle,
     showFooter: state.showFooter,
     titleText: state.titleText,
@@ -576,7 +566,6 @@ function renderOptions(month, width, preview = false) {
     variant: tpl.variant,
     layout: tpl.template,
     region: state.region,
-    uiLocale: state.uiLocale,
     theme: state.theme,
     textStyles: state.textStyles,
     year: state.year,
@@ -586,7 +575,6 @@ function renderOptions(month, width, preview = false) {
     showLunar: state.showLunar,
     showSolarTerm: state.showSolarTerm,
     showHolidays: state.showHolidays,
-    showRokuyo: state.showRokuyo,
     colorWeekend: state.colorWeekend,
     placeholderText: uiText('photo.placeholder'),
     showPlaceholderHint: Boolean(preview),
@@ -883,30 +871,6 @@ function selectTextType(type, { switchTab = false } = {}) {
   renderPreviewSoon();
 }
 
-function buildLocaleSelects() {
-  const regionSel = $('#regionSelect');
-  if (regionSel) {
-    regionSel.innerHTML = '';
-    for (const r of regionOptions()) {
-      const opt = document.createElement('option');
-      opt.value = r.id;
-      opt.textContent = r.native;
-      regionSel.appendChild(opt);
-    }
-  }
-  const localeSel = $('#uiLocaleSelect');
-  if (localeSel) {
-    localeSel.innerHTML = '';
-    for (const item of uiLocaleList()) {
-      const code = typeof item === 'string' ? item : item.id;
-      const opt = document.createElement('option');
-      opt.value = code;
-      opt.textContent = typeof item === 'string' ? (REGIONS_LABELS[code] || code) : item.label;
-      localeSel.appendChild(opt);
-    }
-  }
-}
-
 function buildVariantList() {
   const box = $('#variantList');
   if (!box) return;
@@ -935,10 +899,6 @@ function syncControls() {
   syncTextControls();
   $$('[data-weekstart]').forEach((el) => el.classList.toggle('is-active', Number(el.dataset.weekstart) === state.weekStart));
 
-  const regionSel = $('#regionSelect');
-  if (regionSel) regionSel.value = state.region;
-  const localeSel = $('#uiLocaleSelect');
-  if (localeSel) localeSel.value = state.uiLocale;
   const yearInput = $('#yearInput');
   if (yearInput && document.activeElement !== yearInput) yearInput.value = String(state.year);
   const yearLabel = $('#yearLabel');
@@ -1006,7 +966,7 @@ function renderKdList() {
       : uiText('keydates.when', { month: kd.month, day: kd.day });
     let metaText = `${whenText} · ${kindText}${kd.repeatYearly ? ` · ${uiText('date.repeatPrefix')}` : kd.year ? ` · ${kd.year}` : ''}`;
     if (solar) {
-      const weekday = new Intl.DateTimeFormat(state.uiLocale, { weekday: 'short' }).format(new Date(solar.y, solar.m - 1, solar.d));
+      const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' }).format(new Date(solar.y, solar.m - 1, solar.d));
       metaText += uiText('date.summaryResolved', { y: solar.y, m: solar.m, d: solar.d, weekday });
     } else if (kd.year && !kd.repeatYearly) {
       metaText += uiText('keydates.notInYear', { year: state.year });
@@ -2087,7 +2047,7 @@ function updateSummary() {
   const when = form.lunar
     ? `${uiText('keydates.whenLunar', { month: form.month, day: form.day })}${form.leap ? `（${uiText('date.leap')}）` : ''}`
     : uiText('keydates.when', { month: form.month, day: form.day });
-  const weekday = new Intl.DateTimeFormat(state.uiLocale, { weekday: 'short' }).format(new Date(form.resolved ? form.resolved.y : state.year, (form.resolved ? form.resolved.m : form.month) - 1, form.resolved ? form.resolved.d : form.day));
+  const weekday = new Intl.DateTimeFormat('zh-CN', { weekday: 'short' }).format(new Date(form.resolved ? form.resolved.y : state.year, (form.resolved ? form.resolved.m : form.month) - 1, form.resolved ? form.resolved.d : form.day));
   const resolved = form.resolved
     ? uiText('date.summaryResolved', { y: form.resolved.y, m: form.resolved.m, d: form.resolved.d, weekday })
     : uiText('date.summaryNoDay');
@@ -2319,7 +2279,7 @@ function openExportDialog(mode) {
   const dialog = $('#exportDialog');
   const weekdayFmt = (solar) => {
     try {
-      return new Intl.DateTimeFormat(state.uiLocale, { weekday: 'short' }).format(new Date(solar.y, solar.m - 1, solar.d));
+      return new Intl.DateTimeFormat('zh-CN', { weekday: 'short' }).format(new Date(solar.y, solar.m - 1, solar.d));
     } catch {
       return solar.weekdayText;
     }
@@ -2604,47 +2564,6 @@ function bindOptions() {
         renderPhotoUISoon();
         scheduleThumbsRender();
         showToast(uiText('toast.layoutApplied', { template: uiText(`tpl.${active.template}`) }));
-      });
-    });
-  }
-  const regionSel = $('#regionSelect');
-  if (regionSel) {
-    regionSel.addEventListener('change', () => {
-      recordChange(() => {
-        const region = normalizeRegion(regionSel.value);
-        const defs = regionDefaults(region);
-        state.region = region;
-        state.uiLocale = region;
-        state.weekStart = defs.weekStart;
-        state.showLunar = defs.showLunar;
-        state.showSolarTerm = defs.showSolarTerm;
-        state.showHolidays = defs.showHolidays;
-        state.showRokuyo = defs.showRokuyo;
-        state.colorWeekend = defs.colorWeekend;
-        applyI18n(document, state.uiLocale);
-        persist();
-        buildLocaleSelects();
-        buildVariantList();
-        syncControls();
-        renderKdList();
-        renderPhotoUI();
-        renderPreviewSoon();
-        showToast(uiText('toast.regionChanged', { region: getRegion(region).native }));
-      });
-    });
-  }
-  const uiLocaleSel = $('#uiLocaleSelect');
-  if (uiLocaleSel) {
-    uiLocaleSel.addEventListener('change', () => {
-      recordChange(() => {
-        state.uiLocale = normalizeUiLocale(uiLocaleSel.value);
-        applyI18n(document, state.uiLocale);
-        persist();
-        buildVariantList();
-        syncControls();
-        renderKdList();
-        renderPhotoUI();
-        renderPreviewSoon();
       });
     });
   }
@@ -3242,9 +3161,8 @@ async function init() {
     showFatal('农历库没有加载成功（assets/vendor/lunar.js）。刷新页面再试；农历与节气功能依赖它。');
   }
 
-  applyI18n(document, state.uiLocale);
+  applyI18n(document);
   buildPhotoUI();
-  buildLocaleSelects();
   buildVariantList();
   bindTabs();
   bindOptions();
