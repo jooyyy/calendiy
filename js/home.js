@@ -1,7 +1,6 @@
 // 首页：展示各模板预览图；悬停后平铺横排并自动滚动，悬停单张时放大并停住。
 
 import { createBounceCards } from './bounce-cards.js';
-import { loadCredits } from './credits.js';
 
 const root = document.querySelector('#heroCards');
 if (root) {
@@ -15,6 +14,9 @@ if (root) {
     hoverScale: 1.07,
     scrollSpeed: 82,
     hoverDelay: 0.45,
+    autoExpand: () => window.matchMedia('(max-width: 620px)').matches,
+    compactWidth: 620,
+    compactReferenceWidth: 620,
     bounciness: 0.55,
     animationDelay: 0.2,
     animationStagger: 0.045,
@@ -22,5 +24,3 @@ if (root) {
     referenceWidth: 900
   });
 }
-
-loadCredits();

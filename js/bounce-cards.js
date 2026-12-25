@@ -25,6 +25,9 @@ export function createBounceCards(root, options = {}) {
     scrollSpeed: 62,
     maxFlingSpeed: 2200,
     hoverDelay: 0.45,
+    autoExpand: false,
+    compactWidth: 620,
+    compactReferenceWidth: 620,
     bounciness: 0.55,
     animationDelay: 0.2,
     animationStagger: 0.05,
@@ -42,12 +45,18 @@ export function createBounceCards(root, options = {}) {
   const makeSettings = () => {
     const width = root.clientWidth || config.referenceWidth;
     const height = root.clientHeight || width / 1.47;
-    const scale = Math.min(1, width / config.referenceWidth);
+    const compact = width <= config.compactWidth;
+    const referenceWidth = compact ? config.compactReferenceWidth : config.referenceWidth;
+    const scale = Math.min(1, width / referenceWidth);
 
-    // 叠放态卡片大小：随容器缩放，同时限制在容器高度内
+    // 叠放态卡片大小：随容器缩放，同时限制在容器高度内；小屏上适当放大单张
     const cardW = Math.max(
       72,
-      Math.min(config.cardSize * scale, (height * 0.74) / config.ratio, width * 0.5)
+      Math.min(
+        config.cardSize * scale,
+        (height * 0.74) / config.ratio,
+        width * (compact ? 0.64 : 0.5)
+      )
     );
     const cardH = cardW * config.ratio;
     const unit = cardW / config.cardSize;
@@ -124,6 +133,9 @@ export function createBounceCards(root, options = {}) {
     dragX: 0,
     dragSamples: []
   };
+  const shouldAutoExpand = () =>
+    typeof config.autoExpand === 'function' ? config.autoExpand() : Boolean(config.autoExpand);
+
   let raf = 0;
   let last = performance.now();
   let alive = true;
@@ -442,6 +454,14 @@ export function createBounceCards(root, options = {}) {
 
   const onLeave = () => {
     if (state.dragging) return;
+    // 小屏自动展开模式下不因指针离开而收回叠放
+    if (shouldAutoExpand()) {
+      if (state.hovered !== -1) {
+        state.hovered = -1;
+        wake();
+      }
+      return;
+    }
     if (state.expanded || state.hovered !== -1) {
       state.expanded = false;
       root.dataset.expanded = 'false';
@@ -462,6 +482,13 @@ export function createBounceCards(root, options = {}) {
   root.addEventListener('pointerleave', onLeave);
   root.addEventListener('pointercancel', onCancel);
   root.addEventListener('dragstart', onDragStart);
+
+  // 小屏进入页面即展开并开始自动滚动
+  if (shouldAutoExpand()) {
+    state.expanded = true;
+    root.dataset.expanded = 'true';
+    state.hoverAt = settings.hoverDelay;
+  }
   wake();
 
   let resizeRaf = 0;
@@ -471,6 +498,12 @@ export function createBounceCards(root, options = {}) {
       resizeRaf = 0;
       settings = makeSettings();
       applyCss();
+      if (shouldAutoExpand() && !state.expanded) {
+        state.expanded = true;
+        root.dataset.expanded = 'true';
+        state.hovered = -1;
+        state.hoverAt = state.time + settings.hoverDelay;
+      }
       wake();
     });
   };

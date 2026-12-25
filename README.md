@@ -1,4 +1,6 @@
-# calendar.diy
+# calendiy
+
+当前版本：1.0（https://github.com/jooyyy/calendiy）
 
 把自己的照片做成一份可以打印的日历。纯静态站点：没有 npm、没有构建步骤、没有框架，照片只在浏览器里处理，不上传。
 
