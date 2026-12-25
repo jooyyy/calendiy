@@ -13,9 +13,25 @@
 </head>
 <body class="editor-page">
   <main id="editor" class="editor-main">
+    <header class="editor-mobile-bar" aria-label="编辑工具栏" data-i18n-aria-label="mobile.barAria">
+      <button class="editor-mobile-btn" id="openPanel" type="button" aria-controls="editorPanel" aria-expanded="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 12h2M10 12h10M4 17h7M15 17h5"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="17" r="2"/></svg>
+        <span data-i18n="mobile.settings">设置</span>
+      </button>
+      <span class="editor-mobile-title" id="mobileMonthLabel">日历 DIY</span>
+      <button class="editor-mobile-btn" id="openRail" type="button" aria-controls="editorRail" aria-expanded="false">
+        <span data-i18n="rail.title">日历页</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+      </button>
+    </header>
+    <div class="drawer-backdrop" id="drawerBackdrop"></div>
     <div class="editor-shell">
       <div class="workspace">
-        <aside class="panel" aria-label="日历设置">
+        <aside class="panel" id="editorPanel" aria-label="日历设置">
+          <div class="drawer-head">
+            <span class="drawer-title" data-i18n="mobile.settings">设置</span>
+            <button class="drawer-close" id="closePanel" type="button" aria-label="关闭设置" data-i18n-aria-label="mobile.closeSettings">×</button>
+          </div>
           <div class="tabs" role="tablist" aria-label="设置分类" data-i18n-aria-label="aria.tabs">
             <button class="tab is-active" role="tab" aria-selected="true" data-tab="layout" type="button" data-i18n="tab.layout">版式</button>
             <button class="tab" role="tab" aria-selected="false" data-tab="calendar" type="button" data-i18n="tab.content">内容</button>
@@ -223,14 +239,19 @@
             <div class="paper-wrap" id="paperWrap">
               <canvas id="preview" width="1200" height="1697" role="img" aria-label="日历预览：一月"></canvas>
             </div>
+            <label class="btn btn-accent stage-upload" id="stageUpload" for="fileInput">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V5M8 9l4-4 4 4M5 19h14"/></svg>
+              <span data-i18n="mobile.upload">上传照片</span>
+            </label>
             <div class="drop-hint" id="dropHint" aria-hidden="true"><span data-i18n="stage.drop">松开，放进这个月</span></div>
           </div>
         </div>
 
-        <aside class="page-rail" aria-label="已编排的日历页" data-i18n-aria-label="rail.aria">
+        <aside class="page-rail" id="editorRail" aria-label="已编排的日历页" data-i18n-aria-label="rail.aria">
           <div class="rail-head">
             <h2 data-i18n="rail.title">日历页</h2>
             <span id="pageCount">12 页</span>
+            <button class="drawer-close" id="closeRail" type="button" aria-label="关闭日历页" data-i18n-aria-label="mobile.closeRail">×</button>
           </div>
           <p class="rail-hint" data-i18n="rail.hint">点缩略图切换月份</p>
           <div class="thumbs" id="thumbs" aria-label="十二个月" data-i18n-aria-label="rail.thumbsAria"></div>
@@ -240,7 +261,7 @@
   </main>
 
   <!-- 照片输入：单月替换和多选添加共用 -->
-  <input type="file" id="fileInput" accept="image/*,video/*,.heic,.heif" multiple hidden>
+  <input class="file-input-hidden" type="file" id="fileInput" accept="image/*,video/*,.heic,.heif" multiple tabindex="-1" aria-hidden="true">
   <input type="hidden" id="titleText" value="">
   <input type="hidden" id="footerText" value="">
 

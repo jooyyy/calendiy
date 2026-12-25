@@ -623,6 +623,8 @@ function renderPreview() {
   previewHits = result && Array.isArray(result.hits) ? result.hits : [];
   const monthLabel = monthDisplay(state.region, state.month);
   canvas.setAttribute('aria-label', uiText('stage.previewAria', { month: `${state.year} ${monthLabel}` }));
+  const mobileMonth = $('#mobileMonthLabel');
+  if (mobileMonth) mobileMonth.textContent = `${state.year} · ${monthLabel}`;
   updateStagePhotoActions();
   updateQuality();
   updateZoomUI();
@@ -640,6 +642,8 @@ function updateStagePhotoActions() {
     if (visibilityChanged) requestAnimationFrame(fitStage);
   }
   if (box) box.hidden = !has;
+  const upload = $('#stageUpload');
+  if (upload) upload.hidden = has;
 }
 
 
@@ -1632,7 +1636,6 @@ function bindCrop() {
         setDateSelected(false);
         showTextSelection = false;
         renderPreviewSoon();
-        openPhotoPicker(state.month);
         return;
       }
       const textType = hitTextTypeAt(e);
@@ -1851,6 +1854,13 @@ function bindCrop() {
     setCropForMonth(zoomCrop(state.crops[state.month] || defaultCrop(), crop.zoom * factor));
     commitUndo(before, { key: `zoom:${state.month}`, coalesceMs: 600 });
   }, { passive: false });
+
+  // 空照片占位区：在 click 事件里打开文件选择器（iOS Safari 需要直接的用户点击手势）
+  canvas.addEventListener('click', (e) => {
+    if (photoFor(state.month)) return;
+    if (!pointerInPhoto(e)) return;
+    openPhotoPicker(state.month);
+  });
 
   canvas.addEventListener('dblclick', (e) => {
     const dateResizeMode = hitDateResizeHandle(e);
@@ -2740,6 +2750,74 @@ function bindStagePhotoActions() {
   if (del) del.addEventListener('click', () => { deletePhoto(state.month); });
 }
 
+function bindDrawers() {
+  const panel = $('#editorPanel');
+  const rail = $('#editorRail');
+  const backdrop = $('#drawerBackdrop');
+  const openPanelBtn = $('#openPanel');
+  const openRailBtn = $('#openRail');
+  if (!panel || !rail || !backdrop) return;
+
+  const closeDrawers = () => {
+    panel.classList.remove('is-open');
+    rail.classList.remove('is-open');
+    backdrop.classList.remove('is-open');
+    document.body.classList.remove('drawer-open');
+    if (openPanelBtn) openPanelBtn.setAttribute('aria-expanded', 'false');
+    if (openRailBtn) openRailBtn.setAttribute('aria-expanded', 'false');
+  };
+  const openDrawer = (which) => {
+    const showPanel = which === 'panel';
+    panel.classList.toggle('is-open', showPanel);
+    rail.classList.toggle('is-open', !showPanel);
+    backdrop.classList.add('is-open');
+    document.body.classList.add('drawer-open');
+    if (openPanelBtn) openPanelBtn.setAttribute('aria-expanded', String(showPanel));
+    if (openRailBtn) openRailBtn.setAttribute('aria-expanded', String(!showPanel));
+  };
+  if (openPanelBtn) {
+    openPanelBtn.addEventListener('click', () => {
+      if (panel.classList.contains('is-open')) closeDrawers();
+      else openDrawer('panel');
+    });
+  }
+  if (openRailBtn) {
+    openRailBtn.addEventListener('click', () => {
+      if (rail.classList.contains('is-open')) closeDrawers();
+      else openDrawer('rail');
+    });
+  }
+  const closePanelBtn = $('#closePanel');
+  if (closePanelBtn) closePanelBtn.addEventListener('click', closeDrawers);
+  const closeRailBtn = $('#closeRail');
+  if (closeRailBtn) closeRailBtn.addEventListener('click', closeDrawers);
+  backdrop.addEventListener('click', closeDrawers);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) closeDrawers();
+  });
+  const thumbs = $('#thumbs');
+  if (thumbs) {
+    thumbs.addEventListener('click', (e) => {
+      if (rail.classList.contains('is-open') && e.target.closest('.thumb')) closeDrawers();
+    });
+  }
+  window.addEventListener('resize', () => {
+    if (window.innerWidth > 940 && document.body.classList.contains('drawer-open')) closeDrawers();
+  });
+}
+
+function bindStageUpload() {
+  const upload = $('#stageUpload');
+  if (!upload) return;
+  upload.addEventListener('click', () => {
+    const input = $('#fileInput');
+    if (!input) return;
+    input.dataset.mode = 'single';
+    input.dataset.month = String(state.month);
+    input.value = '';
+  });
+}
+
 function bindPhotos() {
   $('#addPhotos').addEventListener('click', () => {
     const input = $('#fileInput');
@@ -3155,6 +3233,8 @@ async function init() {
   bindOptions();
   bindCalendarControls();
   bindPhotos();
+  bindStageUpload();
+  bindDrawers();
   bindStagePhotoActions();
   bindStageDrop();
   bindPaste();
