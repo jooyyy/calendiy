@@ -856,9 +856,12 @@ function drawNotesPanel(ctx, rect, opts, theme, { title, todo = false } = {}) {
   ctx.lineWidth = 0.25;
   ctx.setLineDash([1.4, 1.1]);
   const rows = 7;
-  const rowH = Math.max(2.6, (h - headH) / rows);
+  const availH = h - headH;
+  const rowH = Math.max(2.6, availH / rows);
   for (let i = 0; i < rows; i++) {
-    const lineY = y + headH + rowH * (i + 0.8);
+    // 虚线均匀铺满到面板底部；最后一条线让线体底边与矩形（左侧图片）底边对齐
+    const baseY = y + headH + availH * (i + 1) / rows;
+    const lineY = i === rows - 1 ? baseY - ctx.lineWidth / 2 : baseY;
     ctx.beginPath();
     ctx.moveTo(x, lineY);
     ctx.lineTo(x + w, lineY);
