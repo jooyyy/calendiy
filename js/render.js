@@ -16,6 +16,7 @@ export const THEMES = {
     paper: '#ffffff', paper2: '#f4f4f2', ink: '#34362c', ink2: '#4b4d40',
     muted: '#7f7c6c', line: 'rgba(52,54,44,0.16)', lineStrong: 'rgba(52,54,44,0.34)',
     accent: '#a56f55', accentSoft: '#efdfd4', accentText: '#8a5942',
+    marker: '#f2c94c',
     photoBg: 'rgba(52,54,44,0.028)', photoBgLine: 'rgba(52,54,44,0.18)'
   }
 };
@@ -697,33 +698,47 @@ function cellLabel(cell, opts, theme) {
   return { text: label.text, color };
 }
 
-function drawKeydateRing(ctx, cx, cy, rx, ry, color, width, seed = 0) {
-  // 手绘圈：不完全闭合、首尾轻微交叠，半径带一点自然抖动
+function colorAlpha(hex, alpha) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+}
+
+function drawKeydateHighlight(ctx, cx, cy, w, h, color, seed = 0) {
+  // 马克笔高亮：半透明宽笔触，扁平笔头、两端微斜，叠一道收笔的深色墨痕
   const s = Math.abs(Math.floor(seed)) || 1;
-  const tilt = (((s * 7) % 9) - 4) * 0.018;
-  const phase = s * 0.73;
-  const start = -2.15 + ((s * 3) % 11) * 0.055;
-  const sweep = Math.PI * 2 + 0.28;
-  const steps = 26;
+  const tilt = (((s * 7) % 9) - 4) * 0.01;
+  const hw = w / 2;
+  const hh = h / 2;
+  const skew = (((s * 5) % 7) - 3) * 0.015;
   ctx.save();
   ctx.translate(cx, cy);
   ctx.rotate(tilt);
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+  ctx.globalCompositeOperation = 'multiply';
+  const grad = ctx.createLinearGradient(0, -hh, 0, hh);
+  grad.addColorStop(0, colorAlpha(color, 0.42));
+  grad.addColorStop(0.16, colorAlpha(color, 0.6));
+  grad.addColorStop(0.5, colorAlpha(color, 0.54));
+  grad.addColorStop(0.84, colorAlpha(color, 0.62));
+  grad.addColorStop(1, colorAlpha(color, 0.44));
+  ctx.fillStyle = grad;
   ctx.beginPath();
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const a = start + sweep * t;
-    const wobble = 1 + 0.038 * Math.sin(a * 2 + phase) + 0.018 * Math.sin(a * 5 + phase * 1.7);
-    const spiral = 1 + (t - 0.5) * 0.022;
-    const x = Math.cos(a) * rx * wobble * spiral;
-    const y = Math.sin(a) * ry * wobble * spiral;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
+  ctx.moveTo(-hw + hh * 0.30, -hh + skew);
+  ctx.quadraticCurveTo(0, -hh - 0.25, hw - hh * 0.22, -hh - skew);
+  ctx.lineTo(hw + hh * 0.10, hh - skew);
+  ctx.quadraticCurveTo(0, hh + 0.18, -hw + hh * 0.02, hh + skew);
+  ctx.closePath();
+  ctx.fill();
+  // 收笔处叠墨，模拟马克笔重复扫过
+  ctx.globalAlpha = 0.16;
+  ctx.fillStyle = color;
+  const bandY = hh * 0.28;
+  ctx.beginPath();
+  ctx.moveTo(-hw + hh * 0.12, bandY);
+  ctx.lineTo(hw - hh * 0.14, bandY - h * 0.03);
+  ctx.lineTo(hw - hh * 0.14, bandY + h * 0.10);
+  ctx.lineTo(-hw + hh * 0.12, bandY + h * 0.13);
+  ctx.closePath();
+  ctx.fill();
   ctx.restore();
 }
 
@@ -787,14 +802,13 @@ function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows, hits = null
         const contentTop = labelMetrics ? Math.min(numberTop, labelMetrics.baseline - labelMetrics.fitted.size * 0.78) : numberTop;
         const contentBottom = labelMetrics ? Math.max(numberBaseline, labelMetrics.baseline + labelMetrics.fitted.size * 0.12) : numberBaseline;
         const contentW = labelMetrics ? Math.max(dayTextWidth, labelMetrics.width) : dayTextWidth;
-        const padX = Math.max(daySize * 0.35, 0.8);
-        const padY = Math.max(daySize * 0.22, 0.65);
-        const rx = Math.min(cellW * 0.49, contentW / 2 + padX);
-        const ry = Math.min(rowH * 0.46, (contentBottom - contentTop) / 2 + padY);
-        drawKeydateRing(
+        const padX = Math.max(daySize * 0.42, 0.85);
+        const padY = Math.max(daySize * 0.16, 0.5);
+        const w = Math.min(cellW * 0.94, contentW + padX * 2);
+        const h = Math.min(rowH * 0.92, contentBottom - contentTop + padY * 2);
+        drawKeydateHighlight(
           ctx, cx, (contentTop + contentBottom) / 2,
-          rx, ry, theme.accent,
-          Math.max(0.22, daySize * 0.055), cell.month * 31 + cell.day
+          w, h, theme.marker, cell.month * 31 + cell.day
         );
       }
       ctx.fillText(dayText, cx, numberBaseline);
@@ -886,11 +900,11 @@ function drawMiniMonth(ctx, rect, data, opts, theme) {
       const dayText = String(cell.day);
       const dayTextWidth = ctx.measureText(dayText).width;
       if (cell.keydates && cell.keydates.length) {
-        drawKeydateRing(
+        drawKeydateHighlight(
           ctx, cx, y + daySize * 0.9 - daySize * 0.34,
-          Math.max(daySize * 0.48, dayTextWidth / 2 + daySize * 0.34),
-          daySize * 0.6, theme.accent,
-          Math.max(0.16, daySize * 0.075), cell.month * 31 + cell.day
+          Math.min(cellW * 0.9, dayTextWidth + daySize * 0.8),
+          daySize * 1.12, theme.marker,
+          cell.month * 31 + cell.day
         );
       }
       ctx.fillText(dayText, cx, y + daySize * 0.9);
