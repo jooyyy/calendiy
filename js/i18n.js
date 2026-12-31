@@ -323,11 +323,3 @@ export function applyI18n(root = document) {
     node.setAttribute('title', get(node.dataset.i18nTitle));
   });
 }
-
-export function uiLocaleList() {
-  return [{ id: 'zh-CN', label: REGIONS_LABELS['zh-CN'] }];
-}
-
-export const REGIONS_LABELS = {
-  'zh-CN': '简体中文'
-};

@@ -704,23 +704,6 @@ select.text-input { appearance: none; background-image: linear-gradient(45deg, t
 .export-inner h2 { font-size: clamp(36px, 4.4vw, 60px); line-height: 1.12; }
 .export-actions { display: flex; flex-wrap: wrap; gap: 14px; }
 
-/* ---------- Footer ---------- */
-.site-footer { border-top: 2px dashed var(--line); padding: 44px 24px 52px; background: var(--paper); }
-.footer-inner {
-  max-width: 1280px; margin: 0 auto; display: grid; grid-template-columns: 220px 1fr;
-  gap: 40px; align-items: start;
-}
-.footer-brand { display: flex; gap: 12px; align-items: flex-start; }
-.footer-brand .brand-mark { width: 34px; height: 34px; margin-top: 2px; }
-.footer-brand strong { display: block; font-family: var(--hand); font-size: 21px; font-weight: 400; }
-.footer-brand p { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-top: 2px; }
-.footer-credits { font-size: 12px; color: var(--muted); max-width: 760px; }
-.footer-credits ul { list-style: none; padding: 0; margin: 6px 0 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
-.footer-credits li { font-size: 11.5px; }
-.footer-credits a { color: var(--ink-2); text-underline-offset: 2px; }
-.footer-credits a:hover { color: var(--accent-text); }
-.footer-credits .fine { margin-top: 14px; font-size: 11px; line-height: 1.6; color: var(--muted); }
-
 /* ---------- 对话框 ---------- */
 html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: none; }
 .dialog {
@@ -943,7 +926,6 @@ html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: n
   .tabs { position: sticky; top: 68px; z-index: 5; background: var(--white); }
   .stage { min-height: 420px; }
   .size-cards { grid-template-columns: repeat(2, 1fr); max-width: 640px; }
-  .footer-inner { grid-template-columns: 1fr; gap: 28px; }
 }
 @media (max-width: 620px) {
   body { font-size: 15px; }
@@ -956,7 +938,6 @@ html.modal-open, html.modal-open body { overflow: hidden; overscroll-behavior: n
   .sizes-section { padding-left: 16px; padding-right: 16px; }
   .export-section { padding-left: 16px; padding-right: 16px; }
   .export-inner { flex-direction: column; align-items: flex-start; }
-  .site-footer { padding-left: 16px; padding-right: 16px; }
   .workspace { border-radius: 16px 18px 15px 19px; }
   .tabs { top: 60px; padding: 8px; }
   .stage-toolbar { flex-wrap: wrap; padding: 8px 12px; gap: 8px; }

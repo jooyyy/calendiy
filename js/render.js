@@ -1186,8 +1186,7 @@ function monthOptions(opts) {
     keydates: opts.keydates,
     showHolidays: opts.showHolidays,
     showLunar: opts.showLunar,
-    showSolarTerm: opts.showSolarTerm,
-    showRokuyo: opts.showRokuyo
+    showSolarTerm: opts.showSolarTerm
   };
 }
 

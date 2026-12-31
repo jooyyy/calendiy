@@ -2,8 +2,9 @@
 // 只做数据与纯函数，不碰 DOM；lunar.js 通过 calendar.js 注入。
 
 import {
-  getDayData, getYearFestivals, daysInMonth, dateKey, resolveKeydate
+  getDayData, daysInMonth, dateKey, resolveKeydate
 } from './calendar.js';
+import { MONTH_ZH } from './config.js';
 
 export const REGION_KEYS = ['zh-CN'];
 
@@ -19,10 +20,6 @@ export function normalizeRegion() {
   return 'zh-CN';
 }
 
-export function getRegion() {
-  return REGIONS['zh-CN'];
-}
-
 export function regionDefaults() {
   const r = REGIONS['zh-CN'];
   return {
@@ -34,18 +31,8 @@ export function regionDefaults() {
   };
 }
 
-export function regionOptions() {
-  return [REGIONS['zh-CN']];
-}
-
-const MONTH_ZH = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
-
 export function monthDisplay(region, month) {
   return MONTH_ZH[month - 1] || `${month}月`;
-}
-
-export function monthShort(region, month) {
-  return `${month}月`;
 }
 
 const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'];
@@ -75,34 +62,7 @@ export function lunarDayLabel(region, lunar) {
   return lunar.dayName;
 }
 
-// ---------- 节日 ----------
-
-const holidayCache = new Map();
-
-function mapAdd(map, y, m, d, name) {
-  if (y == null || m == null || d == null) return;
-  const key = dateKey(y, m, d);
-  const list = map.get(key) || [];
-  if (!list.includes(name)) list.push(name);
-  map.set(key, list);
-}
-
-function buildZhCNHolidays(year) {
-  const map = new Map();
-  const festivals = getYearFestivals(year);
-  for (const [key, list] of festivals) {
-    const [y, m, d] = key.split('-').map(Number);
-    for (const f of list) mapAdd(map, y, m, d, f.name);
-  }
-  return map;
-}
-
-export function regionHolidayMap(region, year) {
-  if (holidayCache.has(year)) return holidayCache.get(year);
-  const map = buildZhCNHolidays(year);
-  holidayCache.set(year, map);
-  return map;
-}
+// ---------- 月网格 ----------
 
 // 月网格：和 calendar.js 的 buildMonth 返回结构一致。
 export function buildRegionalMonth(year, month, options = {}) {
@@ -194,8 +154,4 @@ const CONTENT_LABELS = {
 
 export function contentLabels() {
   return CONTENT_LABELS['zh-CN'];
-}
-
-export function placeholderTextKey() {
-  return 'photo.placeholder';
 }
