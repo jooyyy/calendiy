@@ -763,11 +763,37 @@ function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows, hits = null
       const numberBaseline = y + pad + daySize * 0.8;
       const dayText = String(cell.day);
       const dayTextWidth = ctx.measureText(dayText).width;
+
+      const label = cellLabel(cell, opts, theme);
+      let labelMetrics = null;
+      if (label) {
+        const lunarBaseline = Math.min(y + rowH - pad * 0.65, numberBaseline + labelSize * 3.1);
+        const fitted = fitText(ctx, label.text, cellW - pad * 2, labelSize, labelSize * 0.55, labelStyle.family, labelStyle.weight);
+        setFont(ctx, fitted.size, labelStyle.family, labelStyle.weight);
+        labelMetrics = {
+          fitted,
+          baseline: lunarBaseline,
+          width: ctx.measureText(fitted.text).width,
+          color: label.color
+        };
+      }
+
+      setFont(ctx, daySize, dayStyle.family, dayStyle.weight);
+      ctx.fillStyle = dayColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
       if (cell.keydates && cell.keydates.length) {
+        const numberTop = numberBaseline - daySize * 0.72;
+        const contentTop = labelMetrics ? Math.min(numberTop, labelMetrics.baseline - labelMetrics.fitted.size * 0.78) : numberTop;
+        const contentBottom = labelMetrics ? Math.max(numberBaseline, labelMetrics.baseline + labelMetrics.fitted.size * 0.12) : numberBaseline;
+        const contentW = labelMetrics ? Math.max(dayTextWidth, labelMetrics.width) : dayTextWidth;
+        const padX = Math.max(daySize * 0.35, 0.8);
+        const padY = Math.max(daySize * 0.22, 0.65);
+        const rx = Math.min(cellW * 0.49, contentW / 2 + padX);
+        const ry = Math.min(rowH * 0.46, (contentBottom - contentTop) / 2 + padY);
         drawKeydateRing(
-          ctx, cx, numberBaseline - daySize * 0.34,
-          Math.max(daySize * 0.5, dayTextWidth / 2 + daySize * 0.36),
-          daySize * 0.64, theme.accent,
+          ctx, cx, (contentTop + contentBottom) / 2,
+          rx, ry, theme.accent,
           Math.max(0.22, daySize * 0.055), cell.month * 31 + cell.day
         );
       }
@@ -782,15 +808,12 @@ function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows, hits = null
         ctx.stroke();
       }
 
-      const label = cellLabel(cell, opts, theme);
-      if (label) {
-        const lunarBaseline = Math.min(y + rowH - pad * 0.65, numberBaseline + labelSize * 3.1);
-        const fitted = fitText(ctx, label.text, cellW - pad * 2, labelSize, labelSize * 0.55, labelStyle.family, labelStyle.weight);
-        setFont(ctx, fitted.size, labelStyle.family, labelStyle.weight);
-        ctx.fillStyle = label.color;
+      if (labelMetrics) {
+        setFont(ctx, labelMetrics.fitted.size, labelStyle.family, labelStyle.weight);
+        ctx.fillStyle = labelMetrics.color;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'alphabetic';
-        ctx.fillText(fitted.text, cx, lunarBaseline);
+        ctx.fillText(labelMetrics.fitted.text, cx, labelMetrics.baseline);
       }
     }
   }
