@@ -25,7 +25,7 @@ MESSAGES['zh-CN'] = {
   'tpl.illustration': '插画日历',
   'tpl.illustration.desc': '大图配日期',
   'tpl.memo': '备忘日历',
-  'tpl.memo.desc': '图文与笔记区',
+  'tpl.memo.desc': '图文与小记区',
   'tpl.tracker': '打卡日历',
   'tpl.tracker.desc': '日历配习惯打卡',
   'tpl.yearly': '全年日历',

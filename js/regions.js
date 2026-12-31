@@ -189,7 +189,7 @@ export function formatCellLabel(cell, opts = {}) {
 }
 
 const CONTENT_LABELS = {
-  'zh-CN': { notes: '笔记', todo: '待办', habits: '习惯打卡', year: '年', habit: '习惯', yearly: '全年日历' }
+  'zh-CN': { notes: '小记', todo: '待办', habits: '习惯打卡', year: '年', habit: '习惯', yearly: '全年日历' }
 };
 
 export function contentLabels() {

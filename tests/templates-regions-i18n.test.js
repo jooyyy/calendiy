@@ -48,8 +48,8 @@ test('regions：月网格与格子小字沿用简体中文', () => {
   const label = formatCellLabel(cny, { region: 'zh-CN', showSolarTerm: true, showLunar: true });
   assert.equal(label.text, '春节');
   assert.equal(label.tone, 'accent');
-  assert.equal(contentLabels('zh-CN').notes, '笔记');
-  assert.equal(contentLabels('en-US').notes, '笔记');
+  assert.equal(contentLabels('zh-CN').notes, '小记');
+  assert.equal(contentLabels('en-US').notes, '小记');
 });
 
 test('i18n：只有简体中文，插值与回退', () => {

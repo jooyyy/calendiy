@@ -79,7 +79,7 @@ function textStyleFor(opts, type) {
 
 export const LAYOUTS = {
   illustration: { id: 'illustration', name: '插画日历', hint: '大图配日期' },
-  memo: { id: 'memo', name: '备忘日历', hint: '图文与笔记区' },
+  memo: { id: 'memo', name: '备忘日历', hint: '图文与小记区' },
   tracker: { id: 'tracker', name: '打卡日历', hint: '日历配习惯打卡' },
   yearly: { id: 'yearly', name: '全年日历', hint: '全年十二个月总览' }
 };
@@ -1130,8 +1130,8 @@ function drawMemo(ctx, g, opts, theme, variant, hits) {
     drawNotesPanel(ctx, g.notes, opts, theme, { todo: true });
     drawPhoto(ctx, g.photo, opts, theme, 1.2, true);
   } else {
-    // journal：上方左图右笔记，下方整幅日历
-    drawPhoto(ctx, g.photo, opts, theme, 1.2, true);
+    // journal：上方左图右小记，下方整幅日历；左图不加边框
+    drawPhoto(ctx, g.photo, opts, theme, 1.2, false);
     drawNotesPanel(ctx, g.notes, opts, theme, {});
     drawCalendarBlock(ctx, g.grid, data, opts, theme, Infinity, hits);
   }
