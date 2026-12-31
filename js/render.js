@@ -697,6 +697,36 @@ function cellLabel(cell, opts, theme) {
   return { text: label.text, color };
 }
 
+function drawKeydateRing(ctx, cx, cy, rx, ry, color, width, seed = 0) {
+  // 手绘圈：不完全闭合、首尾轻微交叠，半径带一点自然抖动
+  const s = Math.abs(Math.floor(seed)) || 1;
+  const tilt = (((s * 7) % 9) - 4) * 0.018;
+  const phase = s * 0.73;
+  const start = -2.15 + ((s * 3) % 11) * 0.055;
+  const sweep = Math.PI * 2 + 0.28;
+  const steps = 26;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tilt);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const a = start + sweep * t;
+    const wobble = 1 + 0.038 * Math.sin(a * 2 + phase) + 0.018 * Math.sin(a * 5 + phase * 1.7);
+    const spiral = 1 + (t - 0.5) * 0.022;
+    const x = Math.cos(a) * rx * wobble * spiral;
+    const y = Math.sin(a) * ry * wobble * spiral;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows, hits = null, scale = 1) {
   const pad = Math.min(cellW, rowH) * 0.08;
   const daySize = Math.min(
@@ -732,8 +762,16 @@ function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows, hits = null
       ctx.textBaseline = 'alphabetic';
       const numberBaseline = y + pad + daySize * 0.8;
       const dayText = String(cell.day);
-      ctx.fillText(dayText, cx, numberBaseline);
       const dayTextWidth = ctx.measureText(dayText).width;
+      if (cell.keydates && cell.keydates.length) {
+        drawKeydateRing(
+          ctx, cx, numberBaseline - daySize * 0.34,
+          Math.max(daySize * 0.5, dayTextWidth / 2 + daySize * 0.36),
+          daySize * 0.64, theme.accent,
+          Math.max(0.22, daySize * 0.055), cell.month * 31 + cell.day
+        );
+      }
+      ctx.fillText(dayText, cx, numberBaseline);
 
       if (opts.markToday && cell.isToday) {
         ctx.strokeStyle = theme.accent;
@@ -822,7 +860,17 @@ function drawMiniMonth(ctx, rect, data, opts, theme) {
       ctx.fillStyle = (isHoliday || (isWeekend && opts.colorWeekend)) ? theme.accent : theme.ink;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'alphabetic';
-      ctx.fillText(String(cell.day), cx, y + daySize * 0.9);
+      const dayText = String(cell.day);
+      const dayTextWidth = ctx.measureText(dayText).width;
+      if (cell.keydates && cell.keydates.length) {
+        drawKeydateRing(
+          ctx, cx, y + daySize * 0.9 - daySize * 0.34,
+          Math.max(daySize * 0.48, dayTextWidth / 2 + daySize * 0.34),
+          daySize * 0.6, theme.accent,
+          Math.max(0.16, daySize * 0.075), cell.month * 31 + cell.day
+        );
+      }
+      ctx.fillText(dayText, cx, y + daySize * 0.9);
       if (opts.markToday && cell.isToday) {
         ctx.strokeStyle = theme.accent;
         ctx.lineWidth = 0.2;
