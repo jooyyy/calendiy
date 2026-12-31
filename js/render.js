@@ -703,41 +703,93 @@ function colorAlpha(hex, alpha) {
   return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
 }
 
-function drawKeydateHighlight(ctx, cx, cy, w, h, color, seed = 0) {
-  // 马克笔高亮：半透明浅蓝宽笔触，圆头、边缘轻微起伏，像纸上扫过的一笔
+function drawKeydateHighlight(ctx, cx, cy, w, h, color, seed = 0, vertical = true) {
+  // 马克笔高亮：半透明浅蓝宽笔触，边缘自然起伏、略带倾斜，像纸上随手扫过的一笔
   const s = Math.abs(Math.floor(seed)) || 1;
-  const tilt = -0.026 + (((s * 7) % 9) - 4) * 0.005;
   const hw = w / 2;
   const hh = h / 2;
-  const r = hh * 0.58;
-  const wob = (((s * 11) % 7) - 3) * 0.01;
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.rotate(tilt);
   ctx.globalCompositeOperation = 'multiply';
-  const grad = ctx.createLinearGradient(0, -hh, 0, hh);
-  grad.addColorStop(0, colorAlpha(color, 0.58));
-  grad.addColorStop(0.2, colorAlpha(color, 0.68));
-  grad.addColorStop(0.52, colorAlpha(color, 0.62));
-  grad.addColorStop(0.82, colorAlpha(color, 0.69));
-  grad.addColorStop(1, colorAlpha(color, 0.58));
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.moveTo(-hw + r, -hh * (0.95 + wob));
-  ctx.bezierCurveTo(-hw * 0.36, -hh * (1.04 + wob), hw * 0.22, -hh * (0.91 - wob), hw - r, -hh * (0.96 + wob));
-  ctx.quadraticCurveTo(hw + hh * 0.11, -hh * 0.8, hw + hh * 0.06, 0);
-  ctx.quadraticCurveTo(hw + hh * 0.11, hh * 0.8, hw - r, hh * (0.95 - wob));
-  ctx.bezierCurveTo(hw * 0.24, hh * (1.05 - wob), -hw * 0.32, hh * (0.93 + wob), -hw + r, hh * (0.97 + wob));
-  ctx.quadraticCurveTo(-hw - hh * 0.08, hh * 0.74, -hw - hh * 0.05, 0);
-  ctx.quadraticCurveTo(-hw - hh * 0.08, -hh * 0.74, -hw + r, -hh * (0.95 + wob));
-  ctx.closePath();
-  ctx.fill();
-  // 一道更浅的叠笔，模拟马克笔来回扫过的墨色层次
-  ctx.globalAlpha = 0.1;
-  ctx.fillStyle = color;
-  ctx.beginPath();
-  ctx.ellipse(-hw * 0.08, hh * 0.16, hw * 0.78, hh * 0.48, -0.02, 0, Math.PI * 2);
-  ctx.fill();
+  if (vertical) {
+    // 竖向连笔：从日期数字一直扫到下方小字，起收笔稍窄、边缘不规则
+    const tilt = (((s * 5) % 9) - 4) * 0.018;
+    const lean = (((s * 7) % 9) - 4) * 0.035;
+    const curve = (((s * 3) % 7) - 3) * 0.03;
+    const phase = s * 0.71;
+    const n = 2.5;
+    const steps = 64;
+    const pts = [];
+    ctx.rotate(tilt);
+    for (let i = 0; i < steps; i++) {
+      const a = (i / steps) * Math.PI * 2;
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const sx = Math.sign(ca) * Math.pow(Math.abs(ca), 2 / n);
+      const sy = Math.sign(sa) * Math.pow(Math.abs(sa), 2 / n);
+      const t = (sy + 1) / 2;
+      const profile = 0.86 + 0.16 * Math.sin(Math.PI * t) + 0.07 * Math.sin(t * 5.4 + phase) + 0.08 * (t - 0.5);
+      const wob = 1 + 0.075 * Math.sin(a * 3 + phase) + 0.04 * Math.sin(a * 5 + phase * 1.7) + 0.02 * Math.sin(a * 9 + phase * 2.3);
+      let x = sx * hw * profile * wob;
+      const y = sy * hh * (1 + 0.03 * Math.sin(a * 4 + phase));
+      const yn = y / hh;
+      x += lean * hh * yn + curve * hh * Math.sin(yn * Math.PI * 0.5);
+      pts.push([x, y]);
+    }
+    const grad = ctx.createLinearGradient(-hw, 0, hw, 0);
+    grad.addColorStop(0, colorAlpha(color, 0.52));
+    grad.addColorStop(0.2, colorAlpha(color, 0.7));
+    grad.addColorStop(0.46, colorAlpha(color, 0.58));
+    grad.addColorStop(0.72, colorAlpha(color, 0.74));
+    grad.addColorStop(1, colorAlpha(color, 0.53));
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+    ctx.fill();
+    // 收笔叠墨：侧边几道更深的笔痕，模拟马克笔扫过时力度不匀
+    ctx.globalAlpha = 0.14;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(-hw * 0.2, hh * 0.08, hw * 0.2, hh * 0.74, -0.03, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.09;
+    ctx.beginPath();
+    ctx.ellipse(hw * 0.24, -hh * 0.18, hw * 0.16, hh * 0.58, 0.04, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 0.1;
+    ctx.beginPath();
+    ctx.ellipse(lean * hh * 0.4, hh * 0.58, hw * 0.62, hh * 0.18, 0.03, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // 横向短笔触（全年日历迷你月历只有一个日期数字）
+    const tilt = -0.026 + (((s * 7) % 9) - 4) * 0.005;
+    const r = hh * 0.58;
+    const wob = (((s * 11) % 7) - 3) * 0.01;
+    ctx.rotate(tilt);
+    const grad = ctx.createLinearGradient(0, -hh, 0, hh);
+    grad.addColorStop(0, colorAlpha(color, 0.58));
+    grad.addColorStop(0.2, colorAlpha(color, 0.68));
+    grad.addColorStop(0.52, colorAlpha(color, 0.62));
+    grad.addColorStop(0.82, colorAlpha(color, 0.69));
+    grad.addColorStop(1, colorAlpha(color, 0.58));
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(-hw + r, -hh * (0.95 + wob));
+    ctx.bezierCurveTo(-hw * 0.36, -hh * (1.04 + wob), hw * 0.22, -hh * (0.91 - wob), hw - r, -hh * (0.96 + wob));
+    ctx.quadraticCurveTo(hw + hh * 0.11, -hh * 0.8, hw + hh * 0.06, 0);
+    ctx.quadraticCurveTo(hw + hh * 0.11, hh * 0.8, hw - r, hh * (0.95 - wob));
+    ctx.bezierCurveTo(hw * 0.24, hh * (1.05 - wob), -hw * 0.32, hh * (0.93 + wob), -hw + r, hh * (0.97 + wob));
+    ctx.quadraticCurveTo(-hw - hh * 0.08, hh * 0.74, -hw - hh * 0.05, 0);
+    ctx.quadraticCurveTo(-hw - hh * 0.08, -hh * 0.74, -hw + r, -hh * (0.95 + wob));
+    ctx.closePath();
+    ctx.fill();
+    ctx.globalAlpha = 0.1;
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(-hw * 0.08, hh * 0.16, hw * 0.78, hh * 0.48, -0.02, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.restore();
 }
 
@@ -798,20 +850,19 @@ function drawCells(ctx, rect, cells, opts, theme, cellW, rowH, rows, hits = null
       ctx.textBaseline = 'alphabetic';
       if (cell.keydates && cell.keydates.length) {
         const seed = cell.month * 31 + cell.day;
-        // 日期数字一笔，底部小字一笔：各按文字实际宽度和高亮厚度取范围
+        const numberTop = numberBaseline - daySize * 0.72;
+        const contentTop = labelMetrics ? Math.min(numberTop, labelMetrics.baseline - labelMetrics.fitted.size * 0.78) : numberTop;
+        const contentBottom = labelMetrics ? Math.max(numberBaseline, labelMetrics.baseline + labelMetrics.fitted.size * 0.12) : numberBaseline;
+        const contentW = labelMetrics ? Math.max(dayTextWidth, labelMetrics.width) : dayTextWidth;
+        const padX = Math.max(daySize * 0.22, 0.65);
+        const padY = Math.max(daySize * 0.2, 0.6);
+        const w = Math.min(cellW * 0.92, contentW + padX * 2);
+        const h = Math.min(rowH * 0.94, contentBottom - contentTop + padY * 2);
+        // 一笔竖向连笔，把日期数字和底部小字整体圈进高亮里
         drawKeydateHighlight(
-          ctx, cx, numberBaseline - daySize * 0.34,
-          Math.min(cellW * 0.92, Math.max(dayTextWidth + daySize * 0.85, daySize * 2.0)),
-          daySize * 0.96, theme.marker, seed
+          ctx, cx, (contentTop + contentBottom) / 2,
+          w, h, theme.marker, seed, true
         );
-        if (labelMetrics) {
-          const ls = labelMetrics.fitted.size;
-          drawKeydateHighlight(
-            ctx, cx, labelMetrics.baseline - ls * 0.34,
-            Math.min(cellW * 0.92, Math.max(labelMetrics.width + ls * 1.1, ls * 2.4)),
-            ls * 1.5, theme.marker, seed + 7
-          );
-        }
       }
       ctx.fillText(dayText, cx, numberBaseline);
 
@@ -906,7 +957,7 @@ function drawMiniMonth(ctx, rect, data, opts, theme) {
           ctx, cx, y + daySize * 0.9 - daySize * 0.34,
           Math.min(cellW * 0.9, Math.max(dayTextWidth + daySize * 0.8, daySize * 1.9)),
           daySize * 1.0, theme.marker,
-          cell.month * 31 + cell.day
+          cell.month * 31 + cell.day, false
         );
       }
       ctx.fillText(dayText, cx, y + daySize * 0.9);
